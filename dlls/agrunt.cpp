@@ -454,6 +454,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			GetAttachment( 0, vecArmPos, vecArmDir );
 
 			vecArmPos = vecArmPos + vecDirToEnemy * 32;
+			vecDirToEnemy = CantAimDirection( vecDirToEnemy );
 			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecArmPos );
 				WRITE_BYTE( TE_SPRITE );
 				WRITE_COORD( vecArmPos.x );	// pos

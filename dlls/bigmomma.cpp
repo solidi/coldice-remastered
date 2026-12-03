@@ -791,7 +791,9 @@ BOOL CBigMomma::CheckRangeAttack1( float flDot, float flDist )
 		{
 			Vector startPos = pev->origin;
 			startPos.z += 180;
-			pev->movedir = VecCheckSplatToss( pev, startPos, pEnemy->BodyTarget( pev->origin ), RANDOM_FLOAT( 150, 500 ) );
+			// cantaim: lob at a spot thrown wide of the enemy
+			Vector vecTarget = startPos + CantAimDirection( pEnemy->BodyTarget( pev->origin ) - startPos );
+			pev->movedir = VecCheckSplatToss( pev, startPos, vecTarget, RANDOM_FLOAT( 150, 500 ) );
 			if ( pev->movedir != g_vecZero )
 				return TRUE;
 		}

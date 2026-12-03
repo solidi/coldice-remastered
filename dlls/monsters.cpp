@@ -120,6 +120,10 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 	DEFINE_FIELD( CBaseMonster, m_iFreezeRenderFx, FIELD_INTEGER ),
 	DEFINE_FIELD( CBaseMonster, m_flFreezeRenderAmt, FIELD_FLOAT ),
 	DEFINE_FIELD( CBaseMonster, m_vecFreezeRenderColor, FIELD_VECTOR ),
+
+	DEFINE_FIELD( CBaseMonster, m_flNextEnemyRocket, FIELD_TIME ),
+	DEFINE_FIELD( CBaseMonster, m_fFastAnimation, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBaseMonster, m_flFastAnimFramerate, FIELD_FLOAT ),
 };
 
 //IMPLEMENT_SAVERESTORE( CBaseMonster, CBaseToggle );
@@ -604,6 +608,154 @@ BOOL CBaseMonster::IsHitStunned( void )
 	return m_flHitStunEnd > gpGlobals->time && pev->deadflag == DEAD_NO && pev->health > 0;
 }
 
+//=========================================================
+// GoldenEye 007 monster cheats: cantaim, fastanimation,
+// rocketenemies, weakenemies. Single player and Horde only
+// (CHalfLifeMultiplay::MutatorAllowed).
+//=========================================================
+#define CANTAIM_MISS_MIN			0.20f	// tangent of the smallest miss, ~11 degrees: point blank can still connect
+#define CANTAIM_MISS_MAX			0.50f	// ~27 degrees
+#define CANTAIM_MELEE_MISS_MIN		0.80f	// ~39 degrees: swings and leaps go wide of anyone not hugging the monster
+#define CANTAIM_MELEE_MISS_MAX		1.60f	// ~58 degrees
+#define ROCKETENEMIES_DELAY_MIN		2.5f	// seconds between one monster's rockets
+#define ROCKETENEMIES_DELAY_MAX		4.5f
+#define ROCKETENEMIES_MIN_DIST		160.0f	// closer than this the blast would take the shooter with it
+#define ROCKETENEMIES_DAMAGE_SCALE	0.5f	// of the player rocket damage, so a room of enemies is survivable
+#define FASTANIMATION_SCALE			2.0f
+
+// A hostile NPC: not a player, ally, bystander or anything a player owns (snarks, hornets, sentries).
+BOOL CBaseMonster::IsMutatorEnemy( void )
+{
+	if ( IsPlayer() )
+		return FALSE;
+
+	switch ( Classify() )
+	{
+	case CLASS_NONE:
+	case CLASS_PLAYER:
+	case CLASS_HUMAN_PASSIVE:
+	case CLASS_INSECT:
+	case CLASS_PLAYER_ALLY:
+	case CLASS_PLAYER_BIOWEAPON:
+		return FALSE;
+	}
+
+	if ( !FNullEnt( pev->owner ) && FBitSet( pev->owner->v.flags, FL_CLIENT ) )
+		return FALSE;
+
+	return TRUE;
+}
+
+BOOL CBaseMonster::CantAimActive( void )
+{
+	return g_pGameRules && g_pGameRules->MutatorEnabled( MUTATOR_CANTAIM ) && IsMutatorEnemy();
+}
+
+// cantaim: throws an aim direction (or launch velocity, the length is kept) wide to one side.
+// Unchanged unless cantaim applies to this monster.
+Vector CBaseMonster::CantAimDirection( const Vector &vecDir, BOOL fMelee )
+{
+	const float flLength = vecDir.Length();
+	if ( flLength < 0.001f || !CantAimActive() )
+		return vecDir;
+
+	const Vector vecForward = vecDir / flLength;
+	Vector vecRight = CrossProduct( vecForward, Vector( 0, 0, 1 ) );
+	if ( vecRight.Length() < 0.01f )
+		vecRight = Vector( 1, 0, 0 );	// straight up or down
+	vecRight = vecRight.Normalize();
+	const Vector vecUp = CrossProduct( vecRight, vecForward );
+
+	const float flMin = fMelee ? CANTAIM_MELEE_MISS_MIN : CANTAIM_MISS_MIN;
+	const float flMax = fMelee ? CANTAIM_MELEE_MISS_MAX : CANTAIM_MISS_MAX;
+	const float flSide = RANDOM_FLOAT( flMin, flMax ) * ( RANDOM_LONG( 0, 1 ) ? 1.0f : -1.0f );
+	const float flHeight = RANDOM_FLOAT( -CANTAIM_MISS_MIN, CANTAIM_MISS_MIN );
+
+	return ( vecForward + vecRight * flSide + vecUp * flHeight ).Normalize() * flLength;
+}
+
+// weakenemies: any hit that takes health from a hostile monster finishes it.
+float CBaseMonster::WeakEnemyDamage( float flDamage )
+{
+	if ( flDamage <= 0 || pev->health <= 0 || !g_pGameRules || !g_pGameRules->MutatorEnabled( MUTATOR_WEAKENEMIES ) || !IsMutatorEnemy() )
+		return flDamage;
+
+	return fmax( flDamage, pev->health );
+}
+
+BOOL CBaseMonster::RocketEnemiesActive( void )
+{
+	return g_pGameRules && g_pGameRules->MutatorEnabled( MUTATOR_ROCKETENEMIES ) && IsMutatorEnemy();
+}
+
+// rocketenemies: one rocket per cooldown, shared by bullet attacks (CBaseEntity::FireBullets) and RocketEnemiesThink.
+BOOL CBaseMonster::FireEnemyRocket( const Vector &vecSrc, const Vector &vecDir )
+{
+	if ( gpGlobals->time < m_flNextEnemyRocket )
+		return FALSE;
+
+	m_flNextEnemyRocket = gpGlobals->time + RANDOM_FLOAT( ROCKETENEMIES_DELAY_MIN, ROCKETENEMIES_DELAY_MAX );
+
+	CBaseEntity *pRocket = CRpgRocket::CreateRpgRocket( vecSrc, CantAimDirection( vecDir.Normalize() ), this, 0.0, TRUE );
+	if ( pRocket )
+		pRocket->pev->dmg *= ROCKETENEMIES_DAMAGE_SCALE;
+
+	EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "weapons/rocketfire1.wav", 0.9, ATTN_NORM );
+	pev->effects |= EF_MUZZLEFLASH;
+	return TRUE;
+}
+
+// rocketenemies: every hostile monster, armed or not, fires at a player it can see.
+void CBaseMonster::RocketEnemiesThink( void )
+{
+	if ( gpGlobals->time < m_flNextEnemyRocket || !RocketEnemiesActive() )
+		return;
+
+	if ( pev->deadflag != DEAD_NO || pev->health <= 0 || m_MonsterState == MONSTERSTATE_SCRIPT || !HasConditions( bits_COND_SEE_ENEMY ) )
+		return;
+
+	CBaseEntity *pEnemy = m_hEnemy;
+	if ( !pEnemy || !pEnemy->IsPlayer() || !pEnemy->IsAlive() )
+		return;
+
+	const Vector vecSrc = EyePosition();
+	const Vector vecTarget = pEnemy->BodyTarget( vecSrc );
+	if ( ( vecTarget - vecSrc ).Length() < ROCKETENEMIES_MIN_DIST )
+		return;
+
+	// Clear line: no rockets into the wall or squadmate in front of the eyes
+	TraceResult tr;
+	UTIL_TraceLine( vecSrc, vecTarget, dont_ignore_monsters, ENT( pev ), &tr );
+	if ( tr.flFraction < 1.0 && tr.pHit != pEnemy->edict() )
+		return;
+
+	FireEnemyRocket( vecSrc, vecTarget - vecSrc );
+}
+
+// fastanimation: scales pev->framerate, which drives the animation (client too), anim events and
+// therefore attacks, and Move() distance. Game code that sets a new rate is picked up next think.
+// Scripted sequences keep their authored timing.
+void CBaseMonster::UpdateFastAnimation( void )
+{
+	const BOOL fOn = g_pGameRules && g_pGameRules->MutatorEnabled( MUTATOR_FASTANIMATION ) && !IsPlayer() &&
+		m_MonsterState != MONSTERSTATE_SCRIPT;
+
+	if ( m_fFastAnimation && pev->framerate != m_flFastAnimFramerate )
+		m_fFastAnimation = FALSE;	// replaced by a new sequence or rate, which is unscaled
+
+	if ( fOn && !m_fFastAnimation )
+	{
+		pev->framerate *= FASTANIMATION_SCALE;
+		m_flFastAnimFramerate = pev->framerate;
+		m_fFastAnimation = TRUE;
+	}
+	else if ( !fOn && m_fFastAnimation )
+	{
+		pev->framerate /= FASTANIMATION_SCALE;
+		m_fFastAnimation = FALSE;
+	}
+}
+
 void CBaseMonster::CallMonsterThink( void )
 {
 	// frozen: no AI, schedules, movement or anim events, held on the frame it was on (there is no freeze animation)
@@ -627,6 +779,11 @@ void CBaseMonster::CallMonsterThink( void )
 	}
 
 	MonsterThink();
+
+	// After the think so a sequence it started is scaled before the client sees it; never while
+	// frozen, whose saved rate must stay the one restored on thaw.
+	UpdateFastAnimation();
+	RocketEnemiesThink();
 }
 
 // Touch attacks (headcrab and panther leaps, ichthyosaur bite) fire from the engine, not the
@@ -2767,6 +2924,8 @@ float CBaseMonster::ChangeYaw ( int yawSpeed )
 	if (current != ideal)
 	{
 		speed = (float)yawSpeed * gpGlobals->frametime * 10;
+		if ( m_fFastAnimation )
+			speed *= FASTANIMATION_SCALE;
 		move = ideal - current;
 
 		if (ideal > current)

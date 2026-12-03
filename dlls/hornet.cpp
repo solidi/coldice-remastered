@@ -201,6 +201,15 @@ int CHornet::Classify ( void )
 //=========================================================
 void CHornet :: StartTrack ( void )
 {
+	// cantaim: an enemy monster's hornets fly straight on the (thrown off) course they left on
+	CBaseEntity *pOwner = FNullEnt( pev->owner ) ? NULL : CBaseEntity::Instance( pev->owner );
+	CBaseMonster *pMonsterOwner = pOwner ? pOwner->MyMonsterPointer() : NULL;
+	if ( pMonsterOwner && pMonsterOwner->CantAimActive() )
+	{
+		StartDart();
+		return;
+	}
+
 	IgniteTrail();
 
 	SetTouch( &CHornet::TrackTouch );

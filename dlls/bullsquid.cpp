@@ -544,6 +544,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			vecSpitDir.x += RANDOM_FLOAT( -0.05, 0.05 );
 			vecSpitDir.y += RANDOM_FLOAT( -0.05, 0.05 );
 			vecSpitDir.z += RANDOM_FLOAT( -0.05, 0 );
+			vecSpitDir = CantAimDirection( vecSpitDir );
 
 
 			// do stuff for this event.
