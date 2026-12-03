@@ -586,6 +586,10 @@ int CBigMomma :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	if ( bitsDamageType & DMG_ACID )
 		flDamage = 0;
 
+	// weakenemies: one-hit damage first, so the guard below still holds her until her path is done
+	// (each such hit advances a node instead of killing her early and skipping later NodeReach targets)
+	flDamage = WeakEnemyDamage( flDamage );
+
 	if ( !HasMemory(bits_MEMORY_PATH_FINISHED) )
 	{
 		if ( pev->health <= flDamage )
@@ -596,7 +600,10 @@ int CBigMomma :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 		}
 	}
 
-	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	m_fWeakEnemyApplied = TRUE;
+	const int iResult = CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	m_fWeakEnemyApplied = FALSE;
+	return iResult;
 }
 
 void CBigMomma :: LayHeadcrab( void )

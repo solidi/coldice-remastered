@@ -897,6 +897,8 @@ void CNihilanth :: HuntThink( void )
 		m_posDesired.z = m_flMinZ;
 
 	Flight( );
+
+	MonsterCheatsThink( FALSE );
 }
 
 

@@ -703,6 +703,8 @@ void CTentacle :: Cycle( void )
 		// slowdown to normal
 		pev->framerate = m_iDir + m_iDir * (5 - (gpGlobals->time - m_flPrevSoundTime)) / 2 + m_flFramerateAdj;
 	}
+
+	MonsterCheatsThink( FALSE );
 }
 
 

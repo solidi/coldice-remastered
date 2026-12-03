@@ -588,6 +588,8 @@ void CApache :: HuntThink( void )
 			}
 		}
 	}
+
+	MonsterCheatsThink( FALSE );
 }
 
 

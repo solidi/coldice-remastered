@@ -1446,7 +1446,9 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		flTake *= flFadeToBlackScale;
 	}
 
-	flTake = WeakEnemyDamage( flTake );
+	// A derived TakeDamage that has to see the one-hit damage before its own guards applies it itself
+	if ( !m_fWeakEnemyApplied )
+		flTake = WeakEnemyDamage( flTake );
 
 	// set damage type sustained
 	m_bitsDamageType |= bitsDamageType;

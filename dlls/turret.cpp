@@ -621,6 +621,11 @@ void CBaseTurret::ActiveThink(void)
 
 	SpinUpCall();
 	MoveTurret();
+
+	// fastanimation: framerate is spin state here (CTurret spin-up/down), so a turret tracks and
+	// fires twice as often instead. Longer waits (the spin-up delay) are left alone.
+	if ( FastAnimationActive() && pev->nextthink > gpGlobals->time && pev->nextthink - gpGlobals->time < 0.15f )
+		pev->nextthink = gpGlobals->time + 0.05f;
 }
 
 

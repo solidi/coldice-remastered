@@ -706,19 +706,22 @@ BOOL CBaseMonster::FireEnemyRocket( const Vector &vecSrc, const Vector &vecDir )
 }
 
 // rocketenemies: every hostile monster, armed or not, fires at a player it can see.
-void CBaseMonster::RocketEnemiesThink( void )
+// fNeedSight: the monster runs the MonsterThink AI, which keeps bits_COND_SEE_ENEMY (view cone included).
+// Monsters with their own think do not, and rely on the clear-line trace below.
+void CBaseMonster::RocketEnemiesThink( BOOL fNeedSight )
 {
 	if ( gpGlobals->time < m_flNextEnemyRocket || !RocketEnemiesActive() )
 		return;
 
-	if ( pev->deadflag != DEAD_NO || pev->health <= 0 || m_MonsterState == MONSTERSTATE_SCRIPT || !HasConditions( bits_COND_SEE_ENEMY ) )
+	if ( pev->deadflag != DEAD_NO || pev->health <= 0 || m_MonsterState == MONSTERSTATE_SCRIPT ||
+		 ( fNeedSight && !HasConditions( bits_COND_SEE_ENEMY ) ) )
 		return;
 
 	CBaseEntity *pEnemy = m_hEnemy;
 	if ( !pEnemy || !pEnemy->IsPlayer() || !pEnemy->IsAlive() )
 		return;
 
-	const Vector vecSrc = EyePosition();
+	const Vector vecSrc = ( pev->view_ofs == g_vecZero ) ? Center() : EyePosition();
 	const Vector vecTarget = pEnemy->BodyTarget( vecSrc );
 	if ( ( vecTarget - vecSrc ).Length() < ROCKETENEMIES_MIN_DIST )
 		return;
@@ -732,28 +735,46 @@ void CBaseMonster::RocketEnemiesThink( void )
 	FireEnemyRocket( vecSrc, vecTarget - vecSrc );
 }
 
+// fastanimation applies: not a player, not in a scripted sequence (authored timing), not frozen
+// (the freeze saved the rate it restores on thaw).
+BOOL CBaseMonster::FastAnimationActive( void )
+{
+	return g_pGameRules && g_pGameRules->MutatorEnabled( MUTATOR_FASTANIMATION ) && !IsPlayer() &&
+		m_MonsterState != MONSTERSTATE_SCRIPT && !IsFrozen();
+}
+
 // fastanimation: scales pev->framerate, which drives the animation (client too), anim events and
 // therefore attacks, and Move() distance. Game code that sets a new rate is picked up next think.
-// Scripted sequences keep their authored timing.
+// Only for monsters whose framerate is animation speed; turrets use it as spin state (ActiveThink).
 void CBaseMonster::UpdateFastAnimation( void )
 {
-	const BOOL fOn = g_pGameRules && g_pGameRules->MutatorEnabled( MUTATOR_FASTANIMATION ) && !IsPlayer() &&
-		m_MonsterState != MONSTERSTATE_SCRIPT;
+	const BOOL fOn = FastAnimationActive();
 
 	if ( m_fFastAnimation && pev->framerate != m_flFastAnimFramerate )
 		m_fFastAnimation = FALSE;	// replaced by a new sequence or rate, which is unscaled
 
 	if ( fOn && !m_fFastAnimation )
 	{
-		pev->framerate *= FASTANIMATION_SCALE;
+		SetFramerateKeepEvents( pev->framerate * FASTANIMATION_SCALE );
 		m_flFastAnimFramerate = pev->framerate;
 		m_fFastAnimation = TRUE;
 	}
 	else if ( !fOn && m_fFastAnimation )
 	{
-		pev->framerate /= FASTANIMATION_SCALE;
+		SetFramerateKeepEvents( pev->framerate / FASTANIMATION_SCALE );
 		m_fFastAnimation = FALSE;
 	}
+}
+
+// DispatchAnimEvents has already checked events up to the frame m_flLastEventCheck points at,
+// a time it turns into a frame with the current rate. Rescale it so that frame stays the same
+// at the new rate: otherwise a faster rate skips the events in between and a slower one replays them.
+void CBaseMonster::SetFramerateKeepEvents( float flFramerate )
+{
+	if ( pev->animtime && pev->framerate != 0 && flFramerate != 0 )
+		m_flLastEventCheck = pev->animtime + ( m_flLastEventCheck - pev->animtime ) * pev->framerate / flFramerate;
+
+	pev->framerate = flFramerate;
 }
 
 void CBaseMonster::CallMonsterThink( void )
@@ -780,10 +801,20 @@ void CBaseMonster::CallMonsterThink( void )
 
 	MonsterThink();
 
-	// After the think so a sequence it started is scaled before the client sees it; never while
-	// frozen, whose saved rate must stay the one restored on thaw.
+	// After the think so a sequence it started is scaled before the client sees it
+	MonsterCheatsThink( TRUE );
+}
+
+// GoldenEye 007 monster cheats that run every think: CallMonsterThink after MonsterThink, and the
+// monsters with their own think (Nihilanth, tentacle, Apache) at the end of theirs. Frozen and hit
+// stunned monsters are held, and a freeze must keep the rate it restores on thaw.
+void CBaseMonster::MonsterCheatsThink( BOOL fNeedSight )
+{
+	if ( IsFrozen() || IsHitStunned() )
+		return;
+
 	UpdateFastAnimation();
-	RocketEnemiesThink();
+	RocketEnemiesThink( fNeedSight );
 }
 
 // Touch attacks (headcrab and panther leaps, ichthyosaur bite) fire from the engine, not the

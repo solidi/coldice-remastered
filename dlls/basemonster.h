@@ -97,6 +97,7 @@ public:
 	float				m_flHitStunEnd;		// hitstun mutator: cannot move or attack until this time
 
 	float				m_flNextEnemyRocket;	// rocketenemies mutator: cannot fire another rocket until this time
+	BOOL				m_fWeakEnemyApplied;	// weakenemies already applied by a derived TakeDamage (not saved, set around one call)
 	BOOL				m_fFastAnimation;		// fastanimation mutator: pev->framerate is scaled
 	float				m_flFastAnimFramerate;	// the scaled rate; any other value means game code set a new one
 
@@ -178,8 +179,11 @@ public:
 		float WeakEnemyDamage( float flDamage );
 		BOOL RocketEnemiesActive( void );
 		BOOL FireEnemyRocket( const Vector &vecSrc, const Vector &vecDir );
-		void RocketEnemiesThink( void );
+		void RocketEnemiesThink( BOOL fNeedSight );
+		BOOL FastAnimationActive( void );
 		void UpdateFastAnimation( void );
+		void SetFramerateKeepEvents( float flFramerate );
+		void MonsterCheatsThink( BOOL fNeedSight );
 
 		BOOL CanIceFreeze( CBaseEntity *pAttacker );
 		void Freeze( float flDuration, BOOL fStack, const Vector &vecShellColor, int iShellMax );
