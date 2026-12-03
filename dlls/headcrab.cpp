@@ -251,6 +251,11 @@ void CHeadCrab :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				{
 					vecJumpDir = vecJumpDir * ( 650.0 / distance );
 				}
+
+				// cantaim: the leap goes far wide; only the height is kept
+				Vector vecFlat = CantAimDirection( Vector( vecJumpDir.x, vecJumpDir.y, 0 ), TRUE );
+				vecJumpDir.x = vecFlat.x;
+				vecJumpDir.y = vecFlat.y;
 			}
 			else
 			{

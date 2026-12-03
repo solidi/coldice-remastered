@@ -656,6 +656,7 @@ void CController :: RunTask ( Task_t *pTask )
 				vecDir = Intersect( vecSrc, m_hEnemy->BodyTarget( pev->origin ), m_vecEstVelocity, gSkillData.controllerSpeedBall );
 				float delta = 0.03490; // +-2 degree
 				vecDir = vecDir + Vector( RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ) ) * gSkillData.controllerSpeedBall;
+				vecDir = CantAimDirection( vecDir );
 
 				vecSrc = vecSrc + vecDir * (gpGlobals->time - m_flShootTime);
 				CBaseMonster *pBall = (CBaseMonster*)Create( "controller_energy_ball", vecSrc, pev->angles, edict() );
@@ -1154,6 +1155,7 @@ class CControllerHeadBall : public CBaseMonster
 	int m_iTrail;
 	int m_flNextAttack;
 	Vector m_vecIdeal;
+	Vector m_vecMissOffset;	// cantaim: the ball homes on a point this far off its target
 	EHANDLE m_hOwner;
 };
 LINK_ENTITY_TO_CLASS( controller_head_ball, CControllerHeadBall );
@@ -1187,6 +1189,15 @@ void CControllerHeadBall :: Spawn( void )
 
 	m_hOwner = Instance( pev->owner );
 	pev->dmgtime = gpGlobals->time;
+
+	// cantaim: wide of the zap range (64) so the ball circles near its target instead of reaching it
+	m_vecMissOffset = g_vecZero;
+	CBaseMonster *pOwner = m_hOwner != NULL ? m_hOwner->MyMonsterPointer() : NULL;
+	if ( pOwner && pOwner->CantAimActive() )
+	{
+		const float flYaw = RANDOM_FLOAT( 0, 2 * M_PI );
+		m_vecMissOffset = Vector( cos( flYaw ), sin( flYaw ), RANDOM_FLOAT( -0.3, 0.3 ) ) * RANDOM_FLOAT( 96, 160 );
+	}
 }
 
 
@@ -1226,7 +1237,7 @@ void CControllerHeadBall :: HuntThink( void  )
 		return;
 	}
 
-	MovetoTarget( m_hEnemy->Center( ) );
+	MovetoTarget( m_hEnemy->Center( ) + m_vecMissOffset );
 
 	if ((m_hEnemy->Center() - pev->origin).Length() < 64)
 	{

@@ -510,7 +510,7 @@ void CGargantua::StompAttack( void )
 
 	UTIL_MakeVectors( pev->angles );
 	Vector vecStart = pev->origin + Vector(0,0,60) + 35 * gpGlobals->v_forward;
-	Vector vecAim = ShootAtEnemy( vecStart );
+	Vector vecAim = CantAimDirection( ShootAtEnemy( vecStart ) );
 	Vector vecEnd = (vecAim * 1024) + vecStart;
 
 	UTIL_TraceLine( vecStart, vecEnd, ignore_monsters, edict(), &trace );
@@ -890,7 +890,8 @@ void CGargantua::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 
 	bitsDamageType &= GARG_DAMAGE;
 
-	if ( bitsDamageType == 0)
+	// weakenemies: bullets that would bounce off still take him down
+	if ( bitsDamageType == 0 && !g_pGameRules->MutatorEnabled( MUTATOR_WEAKENEMIES ) )
 	{
 		if ( pev->dmgtime != gpGlobals->time || (RANDOM_LONG(0,100) < 20) )
 		{
@@ -1116,7 +1117,7 @@ CBaseEntity* CGargantua::GargantuaCheckTraceHullAttack(float flDist, int iDamage
 	UTIL_MakeVectors( pev->angles );
 	Vector vecStart = pev->origin;
 	vecStart.z += 64;
-	Vector vecEnd = vecStart + (gpGlobals->v_forward * flDist) - (gpGlobals->v_up * flDist * 0.3);
+	Vector vecEnd = vecStart + (CantAimDirection( gpGlobals->v_forward, TRUE ) * flDist) - (gpGlobals->v_up * flDist * 0.3);
 
 	UTIL_TraceHull( vecStart, vecEnd, dont_ignore_monsters, head_hull, ENT(pev), &tr );
 	

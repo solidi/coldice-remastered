@@ -80,6 +80,7 @@ DLL_GLOBAL const char *g_szMutators[] = {
 	"bighead",
 	"blur",
 	"busters",
+	"cantaim",
 	"chumxplode",
 	"closeup",
 	"coolflesh",
@@ -95,6 +96,7 @@ DLL_GLOBAL const char *g_szMutators[] = {
 	"exploder",
 	"explosiveai",
 	"fadetoblack",
+	"fastanimation",
 	"fastweapons",
 	"firebullets",
 	"firestarter",
@@ -163,6 +165,7 @@ DLL_GLOBAL const char *g_szMutators[] = {
 	"ricochet",
 	"rocketbees",
 	"rocketcrowbar",
+	"rocketenemies",
 	"rocketjump",
 	"rockets",
 	"sanic",
@@ -195,6 +198,7 @@ DLL_GLOBAL const char *g_szMutators[] = {
 	"volatile",
 	"vvvvvv",
 	"waterhurt",
+	"weakenemies",
 	"xray",
 };
 

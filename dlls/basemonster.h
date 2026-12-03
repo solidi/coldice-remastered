@@ -96,6 +96,11 @@ public:
 
 	float				m_flHitStunEnd;		// hitstun mutator: cannot move or attack until this time
 
+	float				m_flNextEnemyRocket;	// rocketenemies mutator: cannot fire another rocket until this time
+	BOOL				m_fWeakEnemyApplied;	// weakenemies already applied by a derived TakeDamage (not saved, set around one call)
+	BOOL				m_fFastAnimation;		// fastanimation mutator: pev->framerate is scaled
+	float				m_flFastAnimFramerate;	// the scaled rate; any other value means game code set a new one
+
 	// Shared freeze state, see Freeze()
 	BOOL				m_fFrozen;			// a freeze is applied and its render/flag changes still need undoing
 	float				m_flFreezeEnd;		// frozen until this time
@@ -166,6 +171,19 @@ public:
 		void EXPORT	CallMonsterThink( void );
 		void ApplyHitStun( entvars_t *pevAttacker, int bitsDamageType );
 		BOOL IsHitStunned( void );
+
+		// GoldenEye 007 monster cheats (single player and Horde only), see monsters.cpp
+		BOOL IsMutatorEnemy( void );
+		BOOL CantAimActive( void );
+		Vector CantAimDirection( const Vector &vecDir, BOOL fMelee = FALSE );
+		float WeakEnemyDamage( float flDamage );
+		BOOL RocketEnemiesActive( void );
+		BOOL FireEnemyRocket( const Vector &vecSrc, const Vector &vecDir );
+		void RocketEnemiesThink( BOOL fNeedSight );
+		BOOL FastAnimationActive( void );
+		void UpdateFastAnimation( void );
+		void SetFramerateKeepEvents( float flFramerate );
+		void MonsterCheatsThink( BOOL fNeedSight );
 
 		BOOL CanIceFreeze( CBaseEntity *pAttacker );
 		void Freeze( float flDuration, BOOL fStack, const Vector &vecShellColor, int iShellMax );

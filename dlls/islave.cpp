@@ -827,7 +827,7 @@ void CISlave :: ZapBeam( int side )
 		return;
 
 	vecSrc = pev->origin + gpGlobals->v_up * 36;
-	vecAim = ShootAtEnemy( vecSrc );
+	vecAim = CantAimDirection( ShootAtEnemy( vecSrc ) );
 	float deflection = 0.01;
 	vecAim = vecAim + side * gpGlobals->v_right * RANDOM_FLOAT( 0, deflection ) + gpGlobals->v_up * RANDOM_FLOAT( -deflection, deflection );
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAim * 1024, dont_ignore_monsters, ENT( pev ), &tr);

@@ -1446,6 +1446,10 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		flTake *= flFadeToBlackScale;
 	}
 
+	// A derived TakeDamage that has to see the one-hit damage before its own guards applies it itself
+	if ( !m_fWeakEnemyApplied )
+		flTake = WeakEnemyDamage( flTake );
+
 	// set damage type sustained
 	m_bitsDamageType |= bitsDamageType;
 
@@ -1814,7 +1818,7 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 
 	Vector vecStart = pev->origin;
 	vecStart.z += pev->size.z * 0.5;
-	Vector vecEnd = vecStart + (gpGlobals->v_forward * flDist );
+	Vector vecEnd = vecStart + ( CantAimDirection( gpGlobals->v_forward, TRUE ) * flDist );
 
 	UTIL_TraceHull( vecStart, vecEnd, dont_ignore_monsters, head_hull, ENT(pev), &tr );
 	
@@ -2061,6 +2065,19 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 
 	if ( pevAttacker == NULL )
 		pevAttacker = pev;  // the default attacker is ourselves
+
+	// cantaim / rocketenemies: hostile monsters shoot wide, or fire a rocket instead of the bullets
+	CBaseMonster *pShooter = IsPlayer() ? NULL : MyMonsterPointer();
+	if ( pShooter )
+	{
+		if ( pShooter->RocketEnemiesActive() )
+		{
+			pShooter->FireEnemyRocket( vecSrc, vecDirShooting );
+			return;
+		}
+
+		vecDirShooting = pShooter->CantAimDirection( vecDirShooting );
+	}
 
 	if (slowbullets.value && NUMBER_OF_ENTITIES() < 1024) {
 		int damage = gSkillData.monDmg9MM;

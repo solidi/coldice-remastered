@@ -6645,6 +6645,13 @@ BOOL CHalfLifeMultiplay::MutatorAllowed(const char *mutator)
 		(strstr(mutator, g_szMutators[MUTATOR_EXPLOSIVEAI - 1]) || atoi(mutator) == MUTATOR_EXPLOSIVEAI))
 		return FALSE;
 
+	// GoldenEye 007 monster cheats: only Horde has monsters to change (single player allows them in CHalfLifeRules)
+	if ((strstr(mutator, g_szMutators[MUTATOR_CANTAIM - 1]) || atoi(mutator) == MUTATOR_CANTAIM) ||
+		(strstr(mutator, g_szMutators[MUTATOR_FASTANIMATION - 1]) || atoi(mutator) == MUTATOR_FASTANIMATION) ||
+		(strstr(mutator, g_szMutators[MUTATOR_ROCKETENEMIES - 1]) || atoi(mutator) == MUTATOR_ROCKETENEMIES) ||
+		(strstr(mutator, g_szMutators[MUTATOR_WEAKENEMIES - 1]) || atoi(mutator) == MUTATOR_WEAKENEMIES))
+		return g_GameMode == GAME_HORDE;
+
 	// Snowball
 	if (strstr(mutator, g_szMutators[MUTATOR_MAXPACK - 1]) || atoi(mutator) == MUTATOR_MAXPACK ||
 		strstr(mutator, g_szMutators[MUTATOR_BERSERKER - 1]) || atoi(mutator) == MUTATOR_BERSERKER ||
