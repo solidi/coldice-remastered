@@ -141,7 +141,8 @@ int CHudProTip::Draw(float flTime)
 			// Calculate text width using HUD font character widths
 			int textWidth = 0;
 			for (const char *p = m_MessageQueue[i].message; *p; p++)
-				textWidth += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
+				if (((unsigned char)*p & 0xC0) != 0x80) // count UTF-8 characters, not continuation bytes
+					textWidth += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
 			
 			int totalWidth = iconWidth + gap + textWidth;
 			

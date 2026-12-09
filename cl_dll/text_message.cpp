@@ -35,12 +35,94 @@ int CHudTextMessage::Init(void)
 {
 	HOOK_MESSAGE( TextMsg );
 
+	m_iFlags |= HUD_ACTIVE | HUD_INTERMISSION;
+
 	gHUD.AddHudElem( this );
 
 	Reset();
 
 	return 1;
 };
+
+int CHudTextMessage::VidInit( void )
+{
+	Reset();
+	return 1;
+}
+
+void CHudTextMessage::Reset( void )
+{
+	m_szCenterPrint[0] = 0;
+	m_flCenterPrintEnd = 0;
+}
+
+static bool HasNonAscii( const char *text )
+{
+	for ( const unsigned char *p = (const unsigned char *)text; *p; p++ )
+	{
+		if ( *p >= 0x80 )
+			return true;
+	}
+	return false;
+}
+
+void CHudTextMessage::SetCenterPrint( const char *text )
+{
+	if ( !text || !text[0] || !HasNonAscii( text ) )
+	{
+		// ASCII keeps the engine's center print; it also clears ours.
+		m_szCenterPrint[0] = 0;
+		m_flCenterPrintEnd = 0;
+		CenterPrint( text ? text : "" );
+		return;
+	}
+
+	safe_strcpy( m_szCenterPrint, text, sizeof( m_szCenterPrint ) );
+	float hold = gEngfuncs.pfnGetCvarFloat( "scr_centertime" );
+	m_flCenterPrintEnd = gHUD.m_flTime + ( hold > 0 ? hold : 2.0f );
+	CenterPrint( "" );
+}
+
+int CHudTextMessage::Draw( float flTime )
+{
+	if ( !m_szCenterPrint[0] )
+		return 1;
+
+	if ( flTime >= m_flCenterPrintEnd || flTime < m_flCenterPrintEnd - 30.0f )
+	{
+		Reset();
+		return 1;
+	}
+
+	int r, g, b;
+	UnpackRGB( r, g, b, HudColor() );
+	float left = m_flCenterPrintEnd - flTime;
+	if ( left < 0.5f )
+		ScaleColors( r, g, b, (int)( 255 * ( left / 0.5f ) ) );
+
+	int lineHeight = gHUD.m_iFontHeight > 0 ? gHUD.m_iFontHeight : 16;
+	int y = (int)( ScreenHeight * 0.35f );
+	char line[256];
+	for ( const char *p = m_szCenterPrint; *p; )
+	{
+		int n = 0, width = 0;
+		for ( ; *p && *p != '\n' && n < (int)sizeof( line ) - 1; p++ )
+		{
+			line[n++] = *p;
+			if ( ( (unsigned char)*p & 0xC0 ) != 0x80 ) // count UTF-8 characters, not continuation bytes
+				width += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
+		}
+		line[n] = 0;
+		if ( *p == '\n' )
+			p++;
+
+		if ( n )
+			gHUD.DrawHudString( ( ScreenWidth - width ) / 2, y, ScreenWidth, line, r, g, b );
+		y += lineHeight;
+	}
+
+	return 1;
+}
 
 // Searches through the string for any msg names (indicated by a '#')
 // any found are looked up in titles.txt and the new message substituted
@@ -140,7 +222,7 @@ void StripEndNewlineFromString( char *str )
 // Returns fallback when the entry is missing, e.g. an older titles.txt.
 const char *CHudTextMessage::LookupLine( const char *msg_name, const char *fallback )
 {
-	static char szLines[4][64];
+	static char szLines[4][256];
 	static int iNext = 0;
 
 	client_textmessage_t *clmsg = TextMessageGet( msg_name );
@@ -250,7 +332,7 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 	int msg_dest = READ_BYTE();
 
-#define MSG_BUF_SIZE 128
+#define MSG_BUF_SIZE 256
 	static char szBuf[6][MSG_BUF_SIZE];
 	char szPrefix[16];
 	const char *msg_body = SplitTimestampPrefix( READ_STRING(), szPrefix, sizeof( szPrefix ) );
@@ -280,7 +362,7 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	{
 	case HUD_PRINTCENTER:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		CenterPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, false ) );
+		SetCenterPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, false ) );
 		break;
 
 	case HUD_PRINTNOTIFY:
@@ -291,7 +373,7 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 	case HUD_PRINTTALK:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		gHUD.m_SayText.SayTextPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ), 128 );
+		gHUD.m_SayText.SayTextPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ), MSG_BUF_SIZE );
 		break;
 
 	case HUD_PRINTCONSOLE:

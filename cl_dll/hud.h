@@ -502,6 +502,17 @@ public:
 	static const char *LookupLine( const char *msg_name, const char *fallback );
 	static const char *LookupText( const char *msg_name, const char *fallback );
 	int MsgFunc_TextMsg(const char *pszName, int iSize, void *pbuf);
+
+	// The engine center print lays out one glyph per byte, which breaks UTF-8 text.
+	// Center prints with non-ASCII bytes are drawn here instead (UTF-8 aware HUD font).
+	int VidInit( void );
+	void Reset( void );
+	int Draw( float flTime );
+	void SetCenterPrint( const char *text );
+
+private:
+	char m_szCenterPrint[256];
+	float m_flCenterPrintEnd;
 };
 
 //
@@ -855,7 +866,7 @@ private:
 
 typedef struct
 {
-	char message[128];
+	char message[256];
 	float time;
 	int y_pos;
 } protip_s;
