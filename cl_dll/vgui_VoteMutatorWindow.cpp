@@ -458,8 +458,8 @@ void CVoteMutatorPanel::Update()
 
 	char szTimeLeft[16];
 	sprintf( szTimeLeft, "%.1f", seconds );
-	pTitleLabel->setText(CHudTextMessage::LookupLine("CI_VoteHdr_For", "%s for %s | Your Vote: %s | Time Left: %s"),
-		gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteMutator"),
+	pTitleLabel->setText(CHudTextMessage::VguiLine("CI_VoteHdr_For", "%s for %s | Your Vote: %s | Time Left: %s"),
+		CHudTextMessage::BufferedLocaliseVgui("#Title_VoteMutator"),
 		g_szMutatorVoteModeClient,
 		myVoteName, szTimeLeft);
 }

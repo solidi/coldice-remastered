@@ -1,10 +1,10 @@
 //
 // cyrillic_glyphs.cpp
 //
-// Adds Cyrillic to the VGUI1 bitmap fonts (gfx/vgui/fonts/<res>_<scheme>.tga) so
-// UTF-8 Russian text draws in VGUI1 panels. Windows GDI renders the letters; kept
-// in its own file because the SDK headers (common/PlatformHeaders.h) include
-// windows.h with NOGDI.
+// Adds Cyrillic to the VGUI1 bitmap fonts (gfx/vgui/fonts/<res>_<scheme>.tga). VGUI1
+// text is converted to Windows-1251 by Utf8ToVgui (text_message.cpp), so each letter is
+// one byte and gets one glyph cell. Windows GDI renders the letters; kept in its own file
+// because the SDK headers (common/PlatformHeaders.h) include windows.h with NOGDI.
 //
 
 #ifdef _WIN32
@@ -15,11 +15,16 @@
 
 #include "cyrillic_glyphs.h"
 
-// Byte b in 0x80-0xBF is a UTF-8 continuation byte: 0x90-0xBF after 0xD0 is
-// U+0410-U+043F (А-п), 0x80-0x8F after 0xD1 is U+0440-U+044F (р-я).
-static WCHAR CyrillicForContinuationByte( int b )
+// Glyph i: Windows-1251 byte and the Unicode letter drawn in that cell.
+// А-я are 0xC0-0xFF (U+0410-U+044F); Ё is 0xA8 (U+0401), ё is 0xB8 (U+0451).
+static int CyrillicCell( int i )
 {
-	return (WCHAR)( b < 0x90 ? 0x0440 + ( b - 0x80 ) : 0x0410 + ( b - 0x90 ) );
+	return i < 64 ? 0xC0 + i : ( i == 64 ? 0xA8 : 0xB8 );
+}
+
+static WCHAR CyrillicLetter( int i )
+{
+	return (WCHAR)( i < 64 ? 0x0410 + i : ( i == 64 ? 0x0401 : 0x0451 ) );
 }
 
 // One GDI font and a top-down 32-bit DIB to render single glyphs into.
@@ -124,7 +129,7 @@ static bool RenderCyrillicGlyphs( const char *fontName, int fontHeight, int weig
 		memset( cell, 0, cellWide * cellTall );
 
 		int minX, maxX, minY, maxY, ink;
-		if ( !canvas.Draw( CyrillicForContinuationByte( CYRILLIC_GLYPH_FIRST + i ), pad, yOffset, minX, maxX, minY, maxY, ink ) )
+		if ( !canvas.Draw( CyrillicLetter( i ), pad, yOffset, minX, maxX, minY, maxY, ink ) )
 		{
 			pWidths[i] = fontHeight / 3;
 			continue;
@@ -141,10 +146,9 @@ static bool RenderCyrillicGlyphs( const char *fontName, int fontHeight, int weig
 	return true;
 }
 
-// Bitmap fonts are RLE 32-bit TGAs with 256 glyph cells side by side. The engine
-// measures each glyph by its rightmost inked column and draws one glyph per byte, so
-// writing the Cyrillic letters into cells 0x80-0xBF and blanking the UTF-8 lead bytes
-// 0xD0/0xD1 makes VGUI1 lay out and draw UTF-8 Cyrillic with correct widths.
+// Bitmap fonts are RLE 32-bit TGAs with 256 glyph cells side by side, drawn one glyph
+// per byte. Writing the Cyrillic letters into the Windows-1251 cells lets VGUI1 draw the
+// text produced by Utf8ToVgui; the Latin-1 letters normally in those cells are replaced.
 #pragma pack( push, 1 )
 struct TgaHeader
 {
@@ -257,17 +261,12 @@ bool PatchBitmapFontCyrillic( const unsigned char *pData, int dataLen, const cha
 
 	if ( ok )
 	{
-		for ( int lead = 0xD0; lead <= 0xD1; lead++ )
-			for ( int y = 0; y < tall; y++ )
-				memset( &img[y * wide + lead * cell], 0, cell * 4 );
-
-		// Glyphs start at column 0. Latin glyphs keep column 0 empty as their 1 pixel gap; here the
-		// blank lead-byte cell (which the engine measures as 1 pixel) before every letter is that gap.
+		// Column 0 stays empty so letters keep a 1 pixel gap, like the Latin glyphs.
 		for ( int i = 0; i < CYRILLIC_GLYPH_COUNT; i++ )
 		{
-			const int x0 = ( CYRILLIC_GLYPH_FIRST + i ) * cell;
+			const int x0 = CyrillicCell( i ) * cell;
 			const int w = widths[i];
-			const int dstW = w < cell ? w : cell; // squeeze the rare glyph wider than its cell
+			const int dstW = w < cell - 1 ? w : cell - 1; // squeeze the rare glyph wider than its cell
 			const unsigned char *g = &glyphs[i * scratchWide * tall];
 			for ( int y = 0; y < tall; y++ )
 			{

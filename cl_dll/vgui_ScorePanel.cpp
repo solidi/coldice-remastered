@@ -148,7 +148,7 @@ ScorePanel::ScorePanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 	for(int i=0; i < NUM_COLUMNS; i++)
 	{
 		if (g_ColumnInfo[i].m_pTitle && g_ColumnInfo[i].m_pTitle[0] == '#')
-			m_HeaderLabels[i].setText(CHudTextMessage::BufferedLocaliseTextString(g_ColumnInfo[i].m_pTitle));
+			m_HeaderLabels[i].setText(CHudTextMessage::BufferedLocaliseVgui(g_ColumnInfo[i].m_pTitle));
 		else if(g_ColumnInfo[i].m_pTitle)
 			m_HeaderLabels[i].setText(g_ColumnInfo[i].m_pTitle);
 
@@ -317,15 +317,15 @@ void ScorePanel::Update()
 		}
 	
 		if (gHUD.m_Teamplay == GAME_GUNGAME)
-			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseTextString("#LEVEL"));
+			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseVgui("#LEVEL"));
 		else if (gHUD.m_Teamplay == GAME_COLDSKULL)
-			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseTextString("#SKULLS"));
+			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseVgui("#SKULLS"));
 		else
-			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseTextString("#SCORE"));
+			m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::BufferedLocaliseVgui("#SCORE"));
 	}
 	else if (gHUD.m_Teamplay == GAME_TEAMPLAY)
 	{
-		m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::LookupLine("CI_Sb_AssistsCaps", "ASSISTS"));
+		m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::VguiLine("CI_Sb_AssistsCaps", "ASSISTS"));
 	}
 	else
 		m_HeaderLabels[COLUMN_SCORE].setText("");
@@ -794,7 +794,7 @@ void ScorePanel::FillGrid()
 				case COLUMN_NAME:
 					if ( m_iIsATeam[row] == TEAM_SPECTATORS )
 					{
-						sprintf( sz2, CHudTextMessage::BufferedLocaliseTextString( "#Spectators" ) );
+						sprintf( sz2, CHudTextMessage::BufferedLocaliseVgui( "#Spectators" ) );
 					}
 					else
 					{
@@ -808,11 +808,11 @@ void ScorePanel::FillGrid()
 					{
 						if (team_info->players == 1)
 						{
-							sprintf(sz2, "(%d %s)", team_info->players, CHudTextMessage::BufferedLocaliseTextString( "#Player" ) );
+							sprintf(sz2, "(%d %s)", team_info->players, CHudTextMessage::BufferedLocaliseVgui( "#Player" ) );
 						}
 						else
 						{
-							sprintf(sz2, "(%d %s)", team_info->players, CHudTextMessage::BufferedLocaliseTextString( "#Player_plural" ) );
+							sprintf(sz2, "(%d %s)", team_info->players, CHudTextMessage::BufferedLocaliseVgui( "#Player_plural" ) );
 						}
 
 						pLabel->setText2(sz2);
@@ -864,6 +864,7 @@ void ScorePanel::FillGrid()
 					}
 					*/
 					sprintf(sz, "%s  ", pl_info->name);
+					Utf8ToVgui( sz );
 					break;
 				case COLUMN_VOICE:
 					sz[0] = 0;
@@ -895,7 +896,7 @@ void ScorePanel::FillGrid()
 						if (bNoClass)
 							sprintf(sz, "");
 						else
-							sprintf( sz, "%s", CHudTextMessage::BufferedLocaliseTextString( sLocalisedClasses[ g_PlayerExtraInfo[ m_iSortedRows[row] ].playerclass ] ) );
+							sprintf( sz, "%s", CHudTextMessage::BufferedLocaliseVgui( sLocalisedClasses[ g_PlayerExtraInfo[ m_iSortedRows[row] ].playerclass ] ) );
 					}
 					else
 					{
@@ -1035,7 +1036,7 @@ void ScorePanel::mousePressed(MouseCode code, Panel* panel)
 					// remove mute
 					GetClientVoiceMgr()->SetPlayerBlockedState(iPlayer, false);
 
-					sprintf( string1, CHudTextMessage::BufferedLocaliseTextString( "#Unmuted" ), pl_info->name );
+					sprintf( string1, CHudTextMessage::BufferedLocaliseVgui( "#Unmuted" ), pl_info->name );
 					sprintf( string, "%c** %s\n", HUD_PRINTTALK, string1 );
 
 					gHUD.m_TextMessage.MsgFunc_TextMsg(NULL, strlen(string)+1, string );
@@ -1048,8 +1049,8 @@ void ScorePanel::mousePressed(MouseCode code, Panel* panel)
 					// mute the player
 					GetClientVoiceMgr()->SetPlayerBlockedState(iPlayer, true);
 
-					sprintf( string1, CHudTextMessage::BufferedLocaliseTextString( "#Muted" ), pl_info->name );
-					sprintf( string2, CHudTextMessage::BufferedLocaliseTextString( "#No_longer_hear_that_player" ) );
+					sprintf( string1, CHudTextMessage::BufferedLocaliseVgui( "#Muted" ), pl_info->name );
+					sprintf( string2, CHudTextMessage::BufferedLocaliseVgui( "#No_longer_hear_that_player" ) );
 					sprintf( string, "%c** %s %s\n", HUD_PRINTTALK, string1, string2 );
 
 					gHUD.m_TextMessage.MsgFunc_TextMsg(NULL, strlen(string)+1, string );

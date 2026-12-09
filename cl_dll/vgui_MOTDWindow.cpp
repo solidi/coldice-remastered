@@ -141,7 +141,7 @@ CMessageWindowPanel::CMessageWindowPanel( const char *szMOTD, const char *szTitl
 
 	m_pScrollPanel->validate();
 
-	ColorButton *pButton = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#Menu_OK" ), iXPos + XRES(16), iYPos + iYSize - YRES(16) - BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y, FALSE, TRUE);
+	ColorButton *pButton = new ColorButton( CHudTextMessage::BufferedLocaliseVgui( "#Menu_OK" ), iXPos + XRES(16), iYPos + iYSize - YRES(16) - BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y, FALSE, TRUE);
 	pButton->addActionSignal(new CMenuHandler_TextWindow(HIDE_TEXTWINDOW));
 	UnpackRGB(r, g, b, HudColor());
 	pButton->setUnArmedBorderColor ( r, g, b, 48 );

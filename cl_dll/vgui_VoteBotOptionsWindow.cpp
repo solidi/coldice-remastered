@@ -133,7 +133,7 @@ void CVoteBotOptionsPanel::BuildRows( void )
 	m_bWaitingForManifest = !BotOptionsManifestReady();
 	if ( m_bWaitingForManifest )
 	{
-		Label *pWait = new Label( CHudTextMessage::LookupLine("CI_Vote_WaitBot", "Waiting for bot-options manifest..."),
+		Label *pWait = new Label( CHudTextMessage::VguiLine("CI_Vote_WaitBot", "Waiting for bot-options manifest..."),
 			BOMENU_ROW_SPACER_Y, BOMENU_ROW_SPACER_Y );
 		pWait->setParent( m_pScrollPanel->getClient() );
 		pWait->setFont( pSchemes->getFont( hClassWindowText ) );
@@ -375,7 +375,7 @@ void CVoteBotOptionsPanel::Update()
 	sprintf( szItems, "%d", rowCount );
 	sprintf( szTimeLeft, "%.1f", timeLeft );
 	_snprintf( hdr, sizeof(hdr),
-		CHudTextMessage::LookupLine( "CI_VoteHdr_Bot", "Bot Options for %s | Items: %s | Time Left: %s" ),
+		CHudTextMessage::VguiLine( "CI_VoteHdr_Bot", "Bot Options for %s | Items: %s | Time Left: %s" ),
 		g_szBotOptionsVoteModeClient, szItems, szTimeLeft );
 	hdr[sizeof(hdr) - 1] = 0;
 	m_pTitleLabel->setText( hdr );

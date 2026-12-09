@@ -418,8 +418,8 @@ buildDefaultFont:
 			}
 
 #ifdef _WIN32
-			// Draw UTF-8 Cyrillic (titles.txt, commandmenu.txt, modes, MOTD, player names):
-			// the engine lays out VGUI1 text one byte per glyph using this bitmap's widths.
+			// Cyrillic glyphs in the Windows-1251 cells; VGUI1 text is converted with Utf8ToVgui
+			// because the engine lays out VGUI1 text one glyph per byte.
 			unsigned char *pPatched = NULL;
 			int patchedLength = 0;
 			if ( pFontData && PatchBitmapFontCyrillic( pFontData, fontFileLength, m_pSchemeList[i].fontName,

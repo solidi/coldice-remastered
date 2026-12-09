@@ -352,7 +352,7 @@ void CVoteMapPanel::Update()
 
 	char szTimeLeft[16];
 	sprintf( szTimeLeft, "%.1f", seconds );
-	pTitleLabel->setText(CHudTextMessage::LookupLine("CI_VoteHdr_For", "%s for %s | Your Vote: %s | Time Left: %s"), gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteMap"), g_szMapVoteModeClient, myVoteName, szTimeLeft);
+	pTitleLabel->setText(CHudTextMessage::VguiLine("CI_VoteHdr_For", "%s for %s | Your Vote: %s | Time Left: %s"), CHudTextMessage::BufferedLocaliseVgui("#Title_VoteMap"), g_szMapVoteModeClient, myVoteName, szTimeLeft);
 }
 
 //======================================

@@ -146,7 +146,7 @@ void CVoteGameOptionsPanel::BuildRows( void )
 	// G4: if manifest hasn't arrived, render a wait-row.
 	if ( !g_bGameOptionsReceived || m_iRowCount == 0 )
 	{
-		Label *pWait = new Label( CHudTextMessage::LookupLine("CI_Vote_WaitGame", "Waiting for game-options manifest..."),
+		Label *pWait = new Label( CHudTextMessage::VguiLine("CI_Vote_WaitGame", "Waiting for game-options manifest..."),
 			GOMENU_ROW_SPACER_Y, GOMENU_ROW_SPACER_Y );
 		pWait->setParent( m_pScrollPanel->getClient() );
 		pWait->setFont( pSchemes->getFont( hClassWindowText ) );
@@ -411,7 +411,7 @@ void CVoteGameOptionsPanel::Update()
 	sprintf( szItems, "%d", m_iRowCount );
 	sprintf( szTimeLeft, "%.1f", timeLeft );
 	_snprintf( hdr, sizeof(hdr),
-		CHudTextMessage::LookupLine( "CI_VoteHdr_Game", "Game Options for %s | Items: %s | Time Left: %s" ),
+		CHudTextMessage::VguiLine( "CI_VoteHdr_Game", "Game Options for %s | Items: %s | Time Left: %s" ),
 		g_szGameOptionsVoteModeClient, szItems, szTimeLeft );
 	hdr[sizeof(hdr) - 1] = 0;
 	m_pTitleLabel->setText( hdr );

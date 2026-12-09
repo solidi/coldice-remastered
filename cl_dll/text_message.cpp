@@ -268,6 +268,70 @@ const char *CHudTextMessage::LookupText( const char *msg_name, const char *fallb
 	return dst;
 }
 
+// VGUI1 lays out and draws text one glyph per byte with engine-side widths, so a
+// two-byte UTF-8 letter leaves a letter-wide gap. VGUI1 text is therefore converted
+// to Windows-1251 (А-я = 0xC0-0xFF, Ё = 0xA8, ё = 0xB8); the VGUI1 bitmap fonts carry
+// Cyrillic in those cells (cyrillic_glyphs.cpp). The HUD, chat and console keep UTF-8.
+// Other multi-byte UTF-8 characters become '?'; bytes that are not valid UTF-8 are kept.
+char *Utf8ToVgui( char *text )
+{
+	if ( !text )
+		return text;
+
+	unsigned char *src = (unsigned char *)text, *dst = (unsigned char *)text;
+	while ( *src )
+	{
+		unsigned char c = src[0], c1 = src[1];
+		if ( c == 0xD0 && c1 >= 0x90 && c1 <= 0xBF ) { *dst++ = (unsigned char)( 0xC0 + c1 - 0x90 ); src += 2; }
+		else if ( c == 0xD1 && c1 >= 0x80 && c1 <= 0x8F ) { *dst++ = (unsigned char)( 0xF0 + c1 - 0x80 ); src += 2; }
+		else if ( c == 0xD0 && c1 == 0x81 ) { *dst++ = 0xA8; src += 2; }
+		else if ( c == 0xD1 && c1 == 0x91 ) { *dst++ = 0xB8; src += 2; }
+		else if ( c >= 0xC2 && c <= 0xF4 && ( c1 & 0xC0 ) == 0x80 )
+		{
+			int len = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2, i = 1;
+			while ( i < len && ( src[i] & 0xC0 ) == 0x80 )
+				i++;
+			if ( i == len ) { *dst++ = '?'; src += len; }
+			else *dst++ = *src++;
+		}
+		else
+			*dst++ = *src++;
+	}
+	*dst = 0;
+	return text;
+}
+
+static const char *CopyForVgui( const char *text )
+{
+	static char szVgui[8][256];
+	static int iNext = 0;
+
+	char *dst = szVgui[iNext];
+	iNext = ( iNext + 1 ) % 8;
+	safe_strcpy( dst, text ? text : "", sizeof( szVgui[0] ) );
+	return Utf8ToVgui( dst );
+}
+
+const char *CHudTextMessage::VguiLine( const char *msg_name, const char *fallback )
+{
+	return CopyForVgui( LookupLine( msg_name, fallback ) );
+}
+
+const char *CHudTextMessage::VguiText( const char *msg_name, const char *fallback )
+{
+	return CopyForVgui( LookupText( msg_name, fallback ) );
+}
+
+char *CHudTextMessage::BufferedLocaliseVgui( const char *msg )
+{
+	return Utf8ToVgui( BufferedLocaliseTextString( msg ) );
+}
+
+char *CHudTextMessage::LocaliseVgui( const char *msg, char *dst_buffer, int buffer_size )
+{
+	return Utf8ToVgui( LocaliseTextString( msg, dst_buffer, buffer_size ) );
+}
+
 // Chat messages arrive as "[HH:MM] <msg>" (UTIL_ClientPrintAll/ClientPrint in dlls/util.cpp).
 // When <msg> is a titles.txt token, copies the timestamp into prefix and returns the token.
 static const char *SplitTimestampPrefix( const char *msg, char *prefix, int prefix_size )
