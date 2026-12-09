@@ -23,6 +23,8 @@
 
 #include <string.h>
 
+#include "cyrillic_glyphs.h"
+
 
 cvar_t *g_CV_BitmapFonts;
 
@@ -31,6 +33,152 @@ void Scheme_Init()
 {
 	g_CV_BitmapFonts = gEngfuncs.pfnRegisterVariable("bitmapfonts", "1", 0);
 }
+
+
+//-----------------------------------------------------------------------------
+// Purpose: VGUI1 font that shows UTF-8 Cyrillic.
+//
+// The engine builds a VGUI1 font atlas from getCharRGBA/getCharABCwide for byte
+// values 0-255 and draws one glyph per byte, so UTF-8 text from titles.txt,
+// commandmenu.txt, modes/*.txt, the MOTD and player names showed as Latin-1 junk.
+// This font keeps the scheme font for every other byte, draws the UTF-8 lead
+// bytes 0xD0/0xD1 with zero width, and draws the continuation bytes 0x80-0xBF
+// as the letter they encode: 0x90-0xBF after 0xD0 (А-п) and 0x80-0x8F after
+// 0xD1 (р-я). The two ranges only collide for Ё/ё, which localized text avoids.
+// Glyphs are rendered once from the scheme's Windows font (cyrillic_glyphs.cpp).
+//-----------------------------------------------------------------------------
+class CUtf8Font : public vgui::Font
+{
+public:
+	CUtf8Font( const char *name, void *pFileData, int fileDataLen, int tall, int weight )
+		: vgui::Font( name, pFileData, fileDataLen, tall, 0, 0, weight, false, false, false, false )
+	{
+		m_pGlyphs = NULL;
+		m_iCellWide = m_iCellTall = 0;
+		memset( m_iWidths, 0, sizeof( m_iWidths ) );
+		BuildGlyphs( name, tall, weight );
+	}
+
+	~CUtf8Font()
+	{
+		delete [] m_pGlyphs;
+	}
+
+	virtual void getCharRGBA( int ch, int rgbaX, int rgbaY, int rgbaWide, int rgbaTall, uchar *rgba )
+	{
+		if ( !m_pGlyphs || ch < GLYPH_FIRST || ch > LEAD_LAST )
+		{
+			vgui::Font::getCharRGBA( ch, rgbaX, rgbaY, rgbaWide, rgbaTall, rgba );
+			return;
+		}
+		if ( ch > GLYPH_LAST )
+		{
+			if ( ch < LEAD_FIRST )
+				vgui::Font::getCharRGBA( ch, rgbaX, rgbaY, rgbaWide, rgbaTall, rgba );
+			return; // lead bytes draw nothing
+		}
+
+		const unsigned char *src = &m_pGlyphs[( ch - GLYPH_FIRST ) * m_iCellWide * m_iCellTall];
+		for ( int y = 0; y < m_iCellTall && rgbaY + y < rgbaTall; y++ )
+		{
+			for ( int x = 0; x < m_iWidths[ch - GLYPH_FIRST] && rgbaX + x < rgbaWide; x++ )
+			{
+				if ( !src[y * m_iCellWide + x] )
+					continue;
+				uchar *dst = &rgba[4 * ( ( rgbaY + y ) * rgbaWide + rgbaX + x )];
+				dst[0] = dst[1] = dst[2] = dst[3] = 0xFF;
+			}
+		}
+	}
+
+	virtual void getCharABCwide( int ch, int &a, int &b, int &c )
+	{
+		if ( m_pGlyphs && ch >= GLYPH_FIRST && ch <= GLYPH_LAST )
+		{
+			a = c = 0;
+			b = m_iWidths[ch - GLYPH_FIRST] + 1;
+			return;
+		}
+		if ( m_pGlyphs && ch >= LEAD_FIRST && ch <= LEAD_LAST )
+		{
+			a = b = c = 0;
+			return;
+		}
+		vgui::Font::getCharABCwide( ch, a, b, c );
+	}
+
+	virtual void getTextSize( const char *text, int &wide, int &tall )
+	{
+		bool bUtf8 = false;
+		for ( const unsigned char *p = (const unsigned char *)text; p && *p; p++ )
+		{
+			if ( *p >= GLYPH_FIRST )
+			{
+				bUtf8 = true;
+				break;
+			}
+		}
+		if ( !m_pGlyphs || !bUtf8 )
+		{
+			vgui::Font::getTextSize( text, wide, tall );
+			return;
+		}
+
+		int lineWide = 0, lines = 1;
+		wide = 0;
+		for ( const unsigned char *p = (const unsigned char *)text; *p; p++ )
+		{
+			if ( *p == '\n' )
+			{
+				lines++;
+				lineWide = 0;
+				continue;
+			}
+			int a, b, c;
+			getCharABCwide( *p, a, b, c );
+			lineWide += a + b + c;
+			if ( lineWide > wide )
+				wide = lineWide;
+		}
+		tall = getTall() * lines;
+	}
+
+private:
+	enum
+	{
+		GLYPH_FIRST = CYRILLIC_GLYPH_FIRST,
+		GLYPH_LAST = CYRILLIC_GLYPH_LAST,
+		GLYPH_COUNT = CYRILLIC_GLYPH_COUNT,
+		LEAD_FIRST = 0xD0,
+		LEAD_LAST = 0xD1,
+	};
+
+	void BuildGlyphs( const char *name, int tall, int weight )
+	{
+#ifdef _WIN32
+		int cellTall = getTall();
+		if ( cellTall <= 0 )
+			cellTall = tall;
+		if ( cellTall <= 0 || cellTall > 128 )
+			return;
+
+		int cellWide = cellTall * 2 + cellTall / 4 + 1;
+		unsigned char *pCells = new unsigned char[GLYPH_COUNT * cellWide * cellTall];
+		if ( !RenderCyrillicGlyphs( name, cellTall, weight, cellWide, pCells, m_iWidths ) )
+		{
+			delete [] pCells;
+			return;
+		}
+		m_pGlyphs = pCells;
+		m_iCellWide = cellWide;
+		m_iCellTall = cellTall;
+#endif
+	}
+	unsigned char *m_pGlyphs; // GLYPH_COUNT cells of m_iCellWide x m_iCellTall, 1 = ink
+	int m_iCellWide;
+	int m_iCellTall;
+	int m_iWidths[GLYPH_COUNT];
+};
 
 
 
@@ -87,7 +235,8 @@ CSchemeManager::CScheme::~CScheme()
 	// only delete our font pointer if we own it
 	if ( ownFontPointer )
 	{
-		delete font;
+		// vgui::Font has no virtual destructor; owned fonts are always CUtf8Font
+		delete static_cast<CUtf8Font *>( font );
 	}
 }
 
@@ -414,18 +563,12 @@ buildDefaultFont:
 					gEngfuncs.Con_Printf("Missing bitmap font: %s\n", fontFilename);
 			}
 
-			m_pSchemeList[i].font = new vgui::Font(
+			m_pSchemeList[i].font = new CUtf8Font(
 				m_pSchemeList[i].fontName, 
 				pFontData,
 				fontFileLength,
 				m_pSchemeList[i].fontSize, 
-				0, 
-				0, 
-				m_pSchemeList[i].fontWeight, 
-				false, 
-				false, 
-				false, 
-				false);
+				m_pSchemeList[i].fontWeight );
 			
 			m_pSchemeList[i].ownFontPointer = true;
 		}

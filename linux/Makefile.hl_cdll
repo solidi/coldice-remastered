@@ -170,6 +170,7 @@ HL1_OBJS = \
 	$(HL1_OBJ_DIR)/vgui_CustomObjects.o \
 	$(HL1_OBJ_DIR)/vgui_MOTDWindow.o \
 	$(HL1_OBJ_DIR)/vgui_SchemeManager.o \
+	$(HL1_OBJ_DIR)/cyrillic_glyphs.o \
 	$(HL1_OBJ_DIR)/vgui_ScorePanel.o \
 	$(HL1_OBJ_DIR)/vgui_ServerBrowser.o \
 	$(HL1_OBJ_DIR)/vgui_TeamFortressViewport.o \
