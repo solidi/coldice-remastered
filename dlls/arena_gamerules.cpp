@@ -192,7 +192,7 @@ void CHalfLifeArena::Think( void )
 			if (p1Disconnected && p2Disconnected)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTCENTER,
-					UTIL_VarArgs("No victors, starting another round.\n"));
+					"#CI_NoVictorsStartingAnother");
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 					WRITE_BYTE(CLIENT_SOUND_HULIMATING_DEAFEAT);
 				MESSAGE_END();
@@ -424,7 +424,7 @@ void CHalfLifeArena::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Arena battle\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForArenaBattle", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			flUpdateTime = gpGlobals->time + 1.0;
 			return;

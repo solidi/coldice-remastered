@@ -543,17 +543,17 @@ void CHalfLifeMultiplay :: Think ( void )
 
 				if (highest <= 0)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for gameplay.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived");
 				}
 				else
 				{
 					if (gameIndex == TOTAL_GAME_MODES + 1 /*random*/)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing gameplay mode...\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingGameplayMode");
 						gameIndex = RANDOM_LONG(GAME_FFA, TOTAL_GAME_MODES);
 					}
 
-					UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] %s is the next gameplay mode with %d votes!\n", gamePlayModes[gameIndex], highest));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_IsTheNextGameplay", gamePlayModes[gameIndex], UTIL_dtos1(highest));
 
 					// Remember the elected mode so the upcoming game-options vote
 					// filters against it instead of stale g_GameMode (intermission
@@ -586,7 +586,7 @@ void CHalfLifeMultiplay :: Think ( void )
 				{
 					// G8: nothing to vote on; skip directly to server-options and give the
 					// time back so we don't have dead air.
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] No game options to vote on for current mode.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NoGameOptionsTo");
 					m_iVoteUnderway = VOTE_SERVEROPTIONS_TRANSITION;
 					m_flIntermissionVoteShift += voting.value;
 					m_flIntermissionEndTime -= voting.value;
@@ -655,7 +655,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 				if (m_iActiveServerOptionsCount == 0)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] No server options to vote on.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NoServerOptionsTo");
 					m_iVoteUnderway = VOTE_MUTATORS_TRANSITION;
 					m_flIntermissionVoteShift += voting.value;
 					m_flIntermissionEndTime -= voting.value;
@@ -757,30 +757,30 @@ void CHalfLifeMultiplay :: Think ( void )
 				{
 					SERVER_COMMAND("sv_instantmutators 0\n");
 					SERVER_COMMAND("sv_mutatorlist \"\"\n");
-					UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] CLEAR wins with %d votes. No mutators next map.\n", tally.clearVotes));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_ClearWinsWithVotes", UTIL_dtos1(tally.clearVotes));
 				}
 				else if (first < 0 && second < 0 && third < 0)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for mutators.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived2");
 					SERVER_COMMAND("sv_instantmutators 0\n");
 				}
 				else
 				{
 					if (fIndex == kRandomIndex /*random*/)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #1...\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode1");
 						fIndex = RandomizeMutator() - 1;
 					}
 
 					if (sIndex == kRandomIndex /*random*/)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #2...\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode2");
 						sIndex = RandomizeMutator() - 1;
 					}
 
 					if (tIndex == kRandomIndex /*random*/)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #3...\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode3");
 						tIndex = RandomizeMutator() - 1;
 					}
 
@@ -800,35 +800,32 @@ void CHalfLifeMultiplay :: Think ( void )
 
 					if (chosenCount >= 3)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] \"%s\", \"%s\" and \"%s\" are the next mutators!\n",
-							g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]);
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_AndAreTheNext", g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]);
 						SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0;%s 0;%s 0\"\n",
 							g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]));
 					}
 					else if (chosenCount == 2)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] \"%s\" and \"%s\" are the next mutators!\n",
-							g_szMutators[chosen[0]], g_szMutators[chosen[1]]));
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_AndAreTheNext2", g_szMutators[chosen[0]], g_szMutators[chosen[1]]);
 						SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0;%s 0\"\n",
 							g_szMutators[chosen[0]], g_szMutators[chosen[1]]));
 					}
 					else if (chosenCount == 1)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] \"%s\" is the next mutator with %d votes!\n",
-							g_szMutators[chosen[0]], first));
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_IsTheNextMutator", g_szMutators[chosen[0]], UTIL_dtos1(first));
 						SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0\"\n", g_szMutators[chosen[0]]));
 					}
 					else
 					{
 						SERVER_COMMAND("sv_mutatorlist \"\"\n");
 						if (instantEnabled)
-							UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] INSTANT MUTATORS enabled for next map.\n");
+							UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_InstantMutatorsEnabledFor");
 						else
-							UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] No mutator selected for next map.\n");
+							UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NoMutatorSelectedFor");
 					}
 
 					if (instantEnabled && chosenCount > 0)
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] INSTANT MUTATORS enabled for next map.\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_InstantMutatorsEnabledFor");
 				}
 			}
 
@@ -901,7 +898,7 @@ void CHalfLifeMultiplay :: Think ( void )
 				if (highest <= 0)
 				{
 					m_iDecidedMapIndex = -1;
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for next map. Using mapcycle.txt.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived3");
 				}
 				else
 				{
@@ -909,7 +906,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 					if (m_iDecidedMapIndex == g_iServerMapCount /*random*/)
 					{
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing map...\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMap");
 						if (g_iServerMapCount > 0)
 							m_iDecidedMapIndex = RANDOM_LONG(0, g_iServerMapCount - 1);
 						else
@@ -917,7 +914,7 @@ void CHalfLifeMultiplay :: Think ( void )
 					}
 
 					if (m_iDecidedMapIndex >= 0 && m_iDecidedMapIndex < g_iServerMapCount)
-						UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] %s is the next map with %d votes!\n", g_szServerMaps[m_iDecidedMapIndex], highest));
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_IsTheNextMap", g_szServerMaps[m_iDecidedMapIndex], UTIL_dtos1(highest));
 				}
 
 				m_iElectedGameMode = -1;
@@ -1162,7 +1159,7 @@ float CHalfLifeMultiplay::VoteEarlyCloseTime( int ballot, float nominalEnd )
 	{
 		m_fEarlyCloseNoticeEnd = nominalEnd;
 		if ( nominalEnd - closeAt >= 1.0f )
-			UTIL_ClientPrintAll( HUD_PRINTTALK, "[VOTE] All votes are in. Closing the vote early.\n" );
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_AllVotesAreIn" );
 	}
 
 	return closeAt;
@@ -1543,30 +1540,30 @@ void CHalfLifeMultiplay::CheckMutatorRTV( BOOL forceClose )
 				// VoteForMutator() already cleared the running mutators; keep it that way.
 				CVAR_SET_STRING("sv_instantmutators", "0");
 				SERVER_COMMAND("sv_mutatorlist \"\"\n");
-				UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] CLEAR wins with %d votes. No mutators, please!\n", tally.clearVotes));
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_ClearWinsWithVotes2", UTIL_dtos1(tally.clearVotes));
 			}
 			else if (first < 0 && second < 0 && third < 0)
 			{
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for mutators.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived2");
 				CVAR_SET_STRING("sv_instantmutators", "0");
 			}
 			else
 			{
 				if (fIndex == kRandomIndex /*random*/)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #1...\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode1");
 					fIndex = RandomizeMutator() - 1;
 				}
 
 				if (sIndex == kRandomIndex /*random*/)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #2...\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode2");
 					sIndex = RandomizeMutator() - 1;
 				}
 
 				if (tIndex == kRandomIndex /*random*/)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing mutator mode #3...\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMutatorMode3");
 					tIndex = RandomizeMutator() - 1;
 				}
 
@@ -1589,32 +1586,30 @@ void CHalfLifeMultiplay::CheckMutatorRTV( BOOL forceClose )
 
 				if (chosenCount >= 3)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] \"%s\", \"%s\" and \"%s\" are the new mutators!\n",
-						g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]);
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_AndAreTheNew", g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]);
 					SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0;%s 0;%s 0\"\n",
 						g_szMutators[chosen[0]], g_szMutators[chosen[1]], g_szMutators[chosen[2]]));
 				}
 				else if (chosenCount == 2)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] \"%s\" and \"%s\" are the new mutators!\n",
-						g_szMutators[chosen[0]], g_szMutators[chosen[1]]));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_AndAreTheNew2", g_szMutators[chosen[0]], g_szMutators[chosen[1]]);
 					SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0;%s 0\"\n",
 						g_szMutators[chosen[0]], g_szMutators[chosen[1]]));
 				}
 				else if (chosenCount == 1)
 				{
-					UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[VOTE] \"%s\" is the new mutator!\n", g_szMutators[chosen[0]]));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_IsTheNewMutator", g_szMutators[chosen[0]]);
 					SERVER_COMMAND(UTIL_VarArgs("sv_mutatorlist \"%s 0\"\n", g_szMutators[chosen[0]]));
 				}
 				else
 				{
 					SERVER_COMMAND("sv_mutatorlist \"\"\n");
 					if (!instantEnabled)
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] No mutator selected.\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NoMutatorSelected");
 				}
 
 				if (instantEnabled)
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] INSTANT MUTATORS enabled.\n");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_InstantMutatorsEnabled");
 			}
 
 			m_fMutatorVoteTime = 0;
@@ -1670,13 +1665,13 @@ void CHalfLifeMultiplay::CheckGameplayRTV( BOOL forceClose )
 
 	if (highest <= 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for gameplay RTV.\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived4");
 	}
 	else
 	{
 		if (gameIndex == TOTAL_GAME_MODES + 1 /*random*/)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing gameplay mode...\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingGameplayMode");
 			gameIndex = RANDOM_LONG(GAME_FFA, TOTAL_GAME_MODES);
 		}
 
@@ -1694,7 +1689,7 @@ void CHalfLifeMultiplay::CheckGameplayRTV( BOOL forceClose )
 		}
 
 		UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[VOTE] RTV success! Gameplay mode changing to %s. Ending game to intermission...\n", gamePlayModes[gameIndex]));
+			"#CI_Vote_RtvSuccessGameplayMode", gamePlayModes[gameIndex]);
 		m_bSkipIntermissionVoting = TRUE;
 		if ( !forceClose ) // forceClose: GoToIntermission() is already ending the game
 			EndMultiplayerGame();
@@ -1755,13 +1750,13 @@ void CHalfLifeMultiplay::CheckMapRTV( BOOL forceClose )
 	if (highest <= 0)
 	{
 		m_iDecidedMapIndex = -1;
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Not enough votes received for maps RTV.\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NotEnoughVotesReceived5");
 	}
 	else
 	{
 		if (m_iDecidedMapIndex == g_iServerMapCount /*random*/)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Randomizing map...\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_RandomizingMap");
 			if (g_iServerMapCount > 0)
 				m_iDecidedMapIndex = RANDOM_LONG(0, g_iServerMapCount - 1);
 			else
@@ -1771,7 +1766,7 @@ void CHalfLifeMultiplay::CheckMapRTV( BOOL forceClose )
 		if (m_iDecidedMapIndex >= 0 && m_iDecidedMapIndex < g_iServerMapCount)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-				UTIL_VarArgs("[VOTE] RTV success! Map changing to %s. Ending game to intermission...\n", g_szServerMaps[m_iDecidedMapIndex]));
+				"#CI_Vote_RtvSuccessMapChanging", g_szServerMaps[m_iDecidedMapIndex]);
 			m_bSkipIntermissionVoting = TRUE;
 			if ( !forceClose ) // forceClose: GoToIntermission() is already ending the game
 				EndMultiplayerGame();
@@ -1817,7 +1812,7 @@ void CHalfLifeMultiplay::VoteForMapRTV( void )
 	EnsureServerMapList();
 	if (g_iServerMapCount <= 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] No maps available to vote on.\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_NoMapsAvailableTo");
 		return;
 	}
 
@@ -2149,10 +2144,7 @@ void CHalfLifeMultiplay::DisplayWinnersGoods( CBasePlayer *pPlayer )
 	if (roundlimit.value > 0)
 	{
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_WonRoundOf", STRING(pPlayer->pev->netname), UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value));
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Game] %s record is %i for %i [%.1f%%%%]\n", STRING(pPlayer->pev->netname),
-			pPlayer->m_iRoundWins,
-			pPlayer->m_iRoundPlays,
-			((float)pPlayer->m_iRoundWins / (float)pPlayer->m_iRoundPlays) * 100 ));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Game_RecordIsFor", STRING(pPlayer->pev->netname), UTIL_dtos1(pPlayer->m_iRoundWins), UTIL_dtos2(pPlayer->m_iRoundPlays), UTIL_VarArgs("%.1f", ((float)pPlayer->m_iRoundWins / (float)pPlayer->m_iRoundPlays) * 100));
 	}
 	else
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_WonRound", STRING(pPlayer->pev->netname));
@@ -6141,7 +6133,7 @@ void CHalfLifeMultiplay::TallyGameOptionsVote( BOOL fromRTV )
 		if ( best < 1 )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] No votes on %s, leaving cvar.\n", it.title ) );
+				"#CI_Vote_NoVotesOnLeaving", it.title );
 			continue;
 		}
 
@@ -6175,7 +6167,7 @@ void CHalfLifeMultiplay::TallyGameOptionsVote( BOOL fromRTV )
 		if ( !clean )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] internal error applying %s, value rejected.\n", it.title ) );
+				"#CI_Vote_InternalErrorApplyingValue", it.title );
 			continue;
 		}
 
@@ -6183,14 +6175,14 @@ void CHalfLifeMultiplay::TallyGameOptionsVote( BOOL fromRTV )
 		if ( !CVAR_GET_POINTER( it.cvar ) )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] %s: cvar gone, skipped.\n", it.title ) );
+				"#CI_Vote_CvarGoneSkipped", it.title );
 			continue;
 		}
 
 		CVAR_SET_STRING( it.cvar, winnerValue );
 
 		UTIL_ClientPrintAll( HUD_PRINTTALK,
-			UTIL_VarArgs( "[VOTE] %s: %s%s\n", it.title, winnerLabel, tiedCount > 1 ? " (tie breaker)" : "" ) );
+			tiedCount > 1 ? "#CI_Vote_ResultTie" : "#CI_Vote_Result", it.title, winnerLabel );
 
 		if ( it.restart )
 			needsRestart = TRUE;
@@ -6249,7 +6241,7 @@ static BOOL TallyGlobalOptionRows( const server_option_t *items, int itemCount,
 		if ( best < 1 )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] No votes on %s, leaving cvar.\n", it.title ) );
+				"#CI_Vote_NoVotesOnLeaving", it.title );
 			continue;
 		}
 
@@ -6281,21 +6273,21 @@ static BOOL TallyGlobalOptionRows( const server_option_t *items, int itemCount,
 		if ( !clean )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] internal error applying %s, value rejected.\n", it.title ) );
+				"#CI_Vote_InternalErrorApplyingValue", it.title );
 			continue;
 		}
 
 		if ( !CVAR_GET_POINTER( it.cvar ) )
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				UTIL_VarArgs( "[VOTE] %s: cvar gone, skipped.\n", it.title ) );
+				"#CI_Vote_CvarGoneSkipped", it.title );
 			continue;
 		}
 
 		CVAR_SET_STRING( it.cvar, winnerValue );
 
 		UTIL_ClientPrintAll( HUD_PRINTTALK,
-			UTIL_VarArgs( "[VOTE] %s: %s%s\n", it.title, winnerLabel, tiedCount > 1 ? " (tie breaker)" : "" ) );
+			tiedCount > 1 ? "#CI_Vote_ResultTie" : "#CI_Vote_Result", it.title, winnerLabel );
 
 		if ( it.restart )
 			needsRestart = TRUE;
@@ -6361,12 +6353,12 @@ void CHalfLifeMultiplay::VoteForGameOptions( BOOL fromRTV )
 		if ( fromRTV && m_pGameOptionsRTVInitiator )
 		{
 			ClientPrint( &m_pGameOptionsRTVInitiator->v, HUD_PRINTTALK,
-				"[VOTE] No game options available for the current mode.\n" );
+				"#CI_Vote_NoGameOptionsAvailable" );
 		}
 		else
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				"[VOTE] No game options available for the current mode.\n" );
+				"#CI_Vote_NoGameOptionsAvailable" );
 		}
 		m_bGameOptionsRTVOnly = FALSE;
 		m_pGameOptionsRTVInitiator = NULL;
@@ -6459,12 +6451,12 @@ void CHalfLifeMultiplay::VoteForServerOptions( BOOL fromRTV )
 		if ( fromRTV && m_pServerOptionsRTVInitiator )
 		{
 			ClientPrint( &m_pServerOptionsRTVInitiator->v, HUD_PRINTTALK,
-				"[VOTE] No server options available.\n" );
+				"#CI_Vote_NoServerOptionsAvailable" );
 		}
 		else
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				"[VOTE] No server options available.\n" );
+				"#CI_Vote_NoServerOptionsAvailable" );
 		}
 		m_bServerOptionsRTVOnly = FALSE;
 		m_pServerOptionsRTVInitiator = NULL;
@@ -6550,12 +6542,12 @@ void CHalfLifeMultiplay::VoteForBotOptions( void )
 		if ( m_pBotOptionsRTVInitiator )
 		{
 			ClientPrint( &m_pBotOptionsRTVInitiator->v, HUD_PRINTTALK,
-				"[VOTE] No bot options available.\n" );
+				"#CI_Vote_NoBotOptionsAvailable" );
 		}
 		else
 		{
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-				"[VOTE] No bot options available.\n" );
+				"#CI_Vote_NoBotOptionsAvailable" );
 		}
 		m_pBotOptionsRTVInitiator = NULL;
 		return;

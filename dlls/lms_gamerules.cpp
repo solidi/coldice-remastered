@@ -654,7 +654,7 @@ void CHalfLifeLastManStanding::Think( void )
 				MESSAGE_END();
 			}
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Battle Royale\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForBattleRoyale", UTIL_dtos1(m_iCountDown));
 			SuckAllToSpectator(); // in case players join during a countdown.
 			m_iCountDown--;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -835,7 +835,7 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			{
 				DisplayWinnersGoods( highballer );
 				UTIL_ClientPrintAll(HUD_PRINTCENTER,
-					UTIL_VarArgs("Time is Up: %s is the Victor!\n", STRING(highballer->pev->netname)));
+					"#CI_TimeVictor", STRING(highballer->pev->netname));
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");

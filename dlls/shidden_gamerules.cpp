@@ -77,7 +77,7 @@ void CHalfLifeShidden::DetermineWinner( void )
 		if (!IsEqual)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Shidden Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", highballer->pev->fuser4 == SHIDDEN_DEALTER ? "Dealters" : "Smelters"));
@@ -479,7 +479,7 @@ void CHalfLifeShidden::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Shidden\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForShidden", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -771,7 +771,7 @@ BOOL CHalfLifeShidden::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *
 			// Non-knife (fart) hit:
 			if ( pPlayer->IsFrozen() )
 			{
-				ClientPrint( pAttackerPlayer->pev, HUD_PRINTCENTER, "Use your knife!\n" );
+				ClientPrint( pAttackerPlayer->pev, HUD_PRINTCENTER, "#CI_UseYourKnife" );
 				return FALSE; // already frozen — only knife finishes them
 			}
 
@@ -785,7 +785,7 @@ BOOL CHalfLifeShidden::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *
 				pPlayer->Freeze( SHIDDEN_FREEZE_TIME, FALSE, Vector(120, 220, 50), SHIDDEN_FREEZE_SHELL_MAX ); // green fart glow
 				EMIT_SOUND( ENT(pPlayer->pev), CHAN_BODY, "freezing.wav", 1, ATTN_NORM );
 				UTIL_ScreenFade( pPlayer, Vector(120, 220, 50), 1, 2, 128, FFADE_IN );
-				ClientPrint( pPlayer->pev, HUD_PRINTCENTER, "Farted on! You're frozen!" );
+				ClientPrint( pPlayer->pev, HUD_PRINTCENTER, "#CI_FartedOnYoureFrozen" );
 				return FALSE; // no damage, just freeze
 			}
 		}
@@ -890,8 +890,7 @@ void CHalfLifeShidden::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 		if (smelters_left >= 1)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[Shidden] %s has been dealted! %d Smelters remain!\n",
-			STRING(pVictim->pev->netname), smelters_left));
+			"#CI_Shid_HasBeenDealtedSmelters", STRING(pVictim->pev->netname), UTIL_dtos1(smelters_left));
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_MASSACRE);
@@ -899,7 +898,7 @@ void CHalfLifeShidden::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 		}
 		else if (smelters_left == 0)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Shidden] Smelters defeated!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Shid_SmeltersDefeated");
 		}
 	}
 	// Person was dealter
@@ -908,8 +907,7 @@ void CHalfLifeShidden::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 		if (dealters_left >= 1)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[Shidden] %s has been smelted! %d Dealters remain!\n",
-			STRING(pVictim->pev->netname), dealters_left));
+			"#CI_Shid_HasBeenSmeltedDealters", STRING(pVictim->pev->netname), UTIL_dtos1(dealters_left));
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_MASSACRE);
@@ -917,7 +915,7 @@ void CHalfLifeShidden::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 		}
 		else if (dealters_left == 0)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Shidden] Dealters defeated!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Shid_DealtersDefeated");
 		}
 	}
 }

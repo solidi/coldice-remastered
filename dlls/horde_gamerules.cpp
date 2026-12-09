@@ -173,7 +173,7 @@ void CHalfLifeHorde::DetermineWinner( void )
 		{
 			// Single winner
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s dispatched the most enemies!\n", STRING(winners[0]->pev->netname)));
+				"#CI_DispatchedTheMostEnemies", STRING(winners[0]->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Monsters"));
@@ -200,9 +200,9 @@ void CHalfLifeHorde::DetermineWinner( void )
 			}
 
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s tied with %d frags!\n", winnerNames, highest));
+				"#CI_TiedWithFrags", winnerNames, UTIL_dtos1(highest));
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-				UTIL_VarArgs("[Horde] Winners: %s (tied with %d frags)\n", winnerNames, highest));
+				"#CI_Horde_WinnersTiedWithFrags", winnerNames, UTIL_dtos1(highest));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Monsters"));
@@ -357,7 +357,7 @@ void CHalfLifeHorde::Think( void )
 			{
 				m_fBeginWaveTime = gpGlobals->time + 3.0;
 				flUpdateTime = gpGlobals->time + 1.5;
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Players joining. Wave #%d begins soon.", m_iWaveNumber + 1));
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_PlayersJoiningWaveBegins", UTIL_dtos1(m_iWaveNumber + 1));
 				return;
 			}
 
@@ -645,9 +645,7 @@ void CHalfLifeHorde::Think( void )
 
 			if (iMoved > 0)
 			{
-				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[Horde] Teleported %d monster%s\n",
-						iMoved, iMoved == 1 ? "" : "s"));
+				UTIL_ClientPrintAll(HUD_PRINTTALK, iMoved == 1 ? "#CI_Horde_Teleported1" : "#CI_Horde_Teleported", UTIL_dtos1(iMoved));
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgPlayClientSound);
 					WRITE_BYTE(CLIENT_SOUND_EBELL);
 				MESSAGE_END();
@@ -785,7 +783,7 @@ void CHalfLifeHorde::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Horde\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForHorde", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -1034,8 +1032,7 @@ void CHalfLifeHorde::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 	if (survivors_left >= 1)
 	{
 		UTIL_ClientPrintAll(HUD_PRINTTALK,
-		UTIL_VarArgs("[Horde] %s has been defeated! %d survivors remain!\n",
-		STRING(pVictim->pev->netname), survivors_left));
+		"#CI_Horde_HasBeenDefeatedSurvivors", STRING(pVictim->pev->netname), UTIL_dtos1(survivors_left));
 
 		MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 			WRITE_BYTE(CLIENT_SOUND_MASSACRE);
@@ -1043,7 +1040,7 @@ void CHalfLifeHorde::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 	}
 	else if (survivors_left == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Horde] Survivors defeated by horde!\n"));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Horde_SurvivorsDefeatedByHorde");
 	}
 }
 

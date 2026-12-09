@@ -255,8 +255,8 @@ void CColdSpot::ColdSpotThink( void )
 		}
 
 		// Broadcast scoring message to everyone
-		const char *teamName = (scoringTeam == TEAM_RED) ? "Red" : "Blue";
-		UTIL_ClientPrintAll( HUD_PRINTCENTER, UTIL_VarArgs("%s Team Scored %d Point%s!\n", teamName, score, score == 1 ? "" : "s") );
+		UTIL_ClientPrintAll( HUD_PRINTCENTER, score == 1 ? "#CI_SpotScored1" : "#CI_SpotScored",
+			(scoringTeam == TEAM_RED) ? "#CI_Team_Red" : "#CI_Team_Blue", UTIL_dtos1(score) );
 	}
 
 	((CHalfLifeColdSpot *)g_pGameRules)->UpdateHud();

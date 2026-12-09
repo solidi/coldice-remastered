@@ -76,7 +76,7 @@ void CHalfLifeJesusVsSanta::DetermineWinner( void )
 		if (!IsEqual)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("JVS Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", pArmoredMan && pArmoredMan->IsAlive() ? "Jesus" : "Santas"));
@@ -367,7 +367,7 @@ void CHalfLifeJesusVsSanta::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Jesus vs Santa\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForJesusVs", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -678,8 +678,7 @@ void CHalfLifeJesusVsSanta::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKill
 			}
 		}
 		UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[JvS] %s has been eliminated! %d Santas remain!\n",
-			STRING(pVictim->pev->netname), clientsLeft > 0 ? clientsLeft - 1 : 0));
+			"#CI_Jvs_HasBeenEliminatedSantas", STRING(pVictim->pev->netname), UTIL_dtos1(clientsLeft > 0 ? clientsLeft - 1 : 0));
 		if (clientsLeft > 1)
 		{
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -693,9 +692,9 @@ void CHalfLifeJesusVsSanta::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKill
 		CBasePlayer *pKillerPlayer = (ktmp && ktmp->IsPlayer()) ? (CBasePlayer *)ktmp : NULL;
 		if ( pKillerPlayer && pKillerPlayer != pVictim )
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-				UTIL_VarArgs("[JvS] Jesus has been defeated by %s!\n", STRING(pKillerPlayer->pev->netname)));
+				"#CI_Jvs_JesusHasBeenDefeated", STRING(pKillerPlayer->pev->netname));
 		else
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[JvS] Jesus has been defeated!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Jvs_JesusHasBeenDefeated2");
 	}
 }
 

@@ -410,7 +410,7 @@ void CMultiplayBusters::PlayerKilled( CBasePlayer* pVictim, entvars_t* pKiller, 
 	if ( bVictimWasBuster )
 	{
 		int targetBusters = BustersTargetCount( UTIL_GetPlayerCount() );
-		UTIL_ClientPrintAll( HUD_PRINTCENTER, targetBusters > 1 ? "A Buster is dead!!" : "The Buster is dead!!" );
+		UTIL_ClientPrintAll( HUD_PRINTCENTER, targetBusters > 1 ? "#CI_BustersOneDead" : "#CI_BusterDead" );
 
 		pVictim->m_fCameraDelay = gpGlobals->time + 4.0;
 
@@ -445,9 +445,9 @@ void CMultiplayBusters::PlayerKilled( CBasePlayer* pVictim, entvars_t* pKiller, 
 		if ( peKiller )
 		{
 			if ( pVictim != peKiller )
-				UTIL_ClientPrintAll( HUD_PRINTTALK, UTIL_VarArgs( "[Busters] %s has killed the Buster!\n", STRING( (CBasePlayer*)peKiller->pev->netname ) ) );
+				UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Bust_HasKilledTheBuster", STRING( (CBasePlayer*)peKiller->pev->netname ) );
 			else
-				UTIL_ClientPrintAll( HUD_PRINTTALK, UTIL_VarArgs( "[Busters] %s died!\n", STRING( (CBasePlayer*)peKiller->pev->netname ) ) );
+				UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Bust_Died", STRING( (CBasePlayer*)peKiller->pev->netname ) );
 		}
 
 		pVictim->pev->renderfx = kRenderFxNone;
@@ -610,8 +610,8 @@ void CMultiplayBusters::PlayerGotWeapon( CBasePlayer* pPlayer, CBasePlayerItem* 
 		// Reset timer when egon is picked up.
 		m_flEgonBustingCheckTime = -1.0f;
 
-		UTIL_ClientPrintAll( HUD_PRINTCENTER, "Long live the new Buster!" );
-		UTIL_ClientPrintAll( HUD_PRINTTALK, UTIL_VarArgs( "[Busters] %s is busting!\n", STRING( pPlayer->pev->netname ) ) );
+		UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_LongLiveTheNew" );
+		UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Bust_IsBusting", STRING( pPlayer->pev->netname ) );
 
 		if (pPlayer->m_iShowGameModeMessage == -1 && !FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 		{

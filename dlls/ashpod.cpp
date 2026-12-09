@@ -182,7 +182,7 @@ void CAshpod::PortalFire( int state )
 			if ( tr.pHit )
 				pWorld = tr.pHit;
 			if (stricmp(TRACE_TEXTURE( pWorld, vecSrc, vecEnd ), "sky") == 0) {
-				ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "Cannot portal sky!\n");
+				ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "#CI_CannotPortalSky");
 				return;
 			}
 		}

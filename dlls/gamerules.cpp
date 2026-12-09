@@ -833,7 +833,7 @@ BOOL CGameRules::WeaponMutators( CBasePlayerWeapon *pWeapon )
 					UTIL_ScreenFade(pWeapon->m_pPlayer, Vector(200, 0, 0), 0.5, 0.5, 32, FFADE_IN);
 					pWeapon->m_pPlayer->TakeDamage( pWeapon->m_pPlayer->pev, pWeapon->m_pPlayer->pev, damageGiven, DMG_BLAST);
 
-					ClientPrint(pWeapon->m_pPlayer->pev, HUD_PRINTCENTER, "Don't Shoot!!!\n(fists / kicks / slides only!)");
+					ClientPrint(pWeapon->m_pPlayer->pev, HUD_PRINTCENTER, "#CI_DontShootFistsKicks");
 					pWeapon->m_flNextPrimaryAttack = pWeapon->m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5;
 					// return FALSE; // nothing else.
 				}
@@ -1214,10 +1214,7 @@ void CGameRules::RollNelliaChoiceDangerKey(void)
 	strncpy(m_szNelliaChoiceDangerKey, g_NelliaChoiceButtons[keyIndex].name, sizeof(m_szNelliaChoiceDangerKey) - 1);
 	m_szNelliaChoiceDangerKey[sizeof(m_szNelliaChoiceDangerKey) - 1] = '\0';
 
-	char message[128];
-	const int written = snprintf(message, sizeof(message), "%s is the danger key!\n", m_szNelliaChoiceDangerKey);
-	if (written > 0)
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, message);
+	UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DangerKeyIs", m_szNelliaChoiceDangerKey);
 
 	UTIL_LogPrintf("Mutator \"nelliaschoice\" selected danger key \"%s\" at %.2f\n", m_szNelliaChoiceDangerKey, gpGlobals->time);
 }
@@ -1233,14 +1230,9 @@ BOOL CGameRules::CheckNelliaChoiceDangerKey(CBasePlayer *pPlayer)
 	if (!(pPlayer->m_afButtonPressed & m_iNelliaChoiceDangerButton))
 		return FALSE;
 
-	char message[128];
 	const char *dangerKey = m_szNelliaChoiceDangerKey[0] ? m_szNelliaChoiceDangerKey : "UNKNOWN";
-	const int messageWritten = snprintf(message, sizeof(message), "Danger key: %s\n", dangerKey);
-	if (messageWritten > 0)
-	{
-		ClientPrint(pPlayer->pev, HUD_PRINTCENTER, message);
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, message);
-	}
+	ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_DangerKey", dangerKey);
+	UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DangerKey", dangerKey);
 
 	UTIL_LogPrintf("Mutator \"nelliaschoice\" detonated \"%s\" with key \"%s\" at %.2f\n",
 		STRING(pPlayer->pev->netname),
@@ -1443,7 +1435,7 @@ static void RemoveRandomFuncClass(void)
 
 	if (presentCount == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Remove func_*: nothing left to remove!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RemoveFuncNothingLeft");
 		return;
 	}
 
@@ -1478,9 +1470,7 @@ static void RemoveRandomFuncClass(void)
 		removed++;
 	}
 
-	char message[128];
-	if (snprintf(message, sizeof(message), "[Mutators] Remove func_*: %s was removed!\n", classname) > 0)
-		UTIL_ClientPrintAll(HUD_PRINTTALK, message);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RemoveFuncRemoved", classname);
 
 	UTIL_LogPrintf("Instant mutator \"Remove func_*\" removed %d \"%s\" at %.2f\n", removed, classname, gpGlobals->time);
 }
@@ -1603,7 +1593,7 @@ static void InstantUnarm(void)
 {
 	if (!InstantWeaponsAllowed())
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Unarmed: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_UnarmedNothingAllowedHere");
 		return;
 	}
 
@@ -1614,7 +1604,7 @@ static void InstantUnarm(void)
 			UnarmPlayer(pl);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Unarmed!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Unarmed");
 }
 
 static void InstantRandomWeapon(void)
@@ -1623,7 +1613,7 @@ static void InstantRandomWeapon(void)
 	const int count = InstantWeaponsAllowed() ? BuildWeaponCandidates(ids, NULL) : 0;
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Weapon: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomWeaponNothingAllowed");
 		return;
 	}
 
@@ -1642,7 +1632,7 @@ static void InstantRandomWeapon(void)
 	if (!displayName || !*displayName)
 		displayName = strncmp(info.pszName, "weapon_", 7) ? info.pszName : info.pszName + 7;
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Weapon: %s!\n", displayName);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomWeapon", displayName);
 }
 
 static void InstantAllGuns(void)
@@ -1651,7 +1641,7 @@ static void InstantAllGuns(void)
 	const int count = InstantWeaponsAllowed() ? BuildWeaponCandidates(ids, NULL) : 0;
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] All Guns: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_AllGunsNothingAllowed");
 		return;
 	}
 
@@ -1674,7 +1664,7 @@ static void InstantAllGuns(void)
 			pl->SelectItem(active);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] All Guns!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_AllGuns");
 }
 
 static void InstantRandomItem(void)
@@ -1689,7 +1679,7 @@ static void InstantRandomItem(void)
 
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Item: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomItemNothingAllowed");
 		return;
 	}
 
@@ -1701,7 +1691,7 @@ static void InstantRandomItem(void)
 			pl->GiveNamedItem(g_InstantItems[item].classname);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Item: %s!\n", g_InstantItems[item].name);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomItem", g_InstantItems[item].name);
 }
 
 // Goes through item_longjump, so the pickup notice, HUD icon and "slj" physinfo match a map pickup; the module lasts until death.
@@ -1722,11 +1712,11 @@ static void InstantLongJump(void)
 
 	if (!allowed)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Long Jump: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_LongJumpNothingAllowed");
 		return;
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Long Jump!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_LongJump");
 }
 
 static void InstantRandomRune(void)
@@ -1744,7 +1734,7 @@ static void InstantRandomRune(void)
 
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Rune: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomRuneNothingAllowed");
 		return;
 	}
 
@@ -1760,7 +1750,7 @@ static void InstantRandomRune(void)
 		CWorldRunes::GiveRune(pl, g_InstantRunes[rune].classname);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Rune: %s!\n", g_InstantRunes[rune].name);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomRune", g_InstantRunes[rune].name);
 }
 
 static void InstantButterfingers(void)
@@ -1777,7 +1767,7 @@ static void InstantButterfingers(void)
 
 	if (!allowed)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Butterfingers: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_ButterfingersNothingAllowedHere");
 		return;
 	}
 
@@ -1788,14 +1778,14 @@ static void InstantButterfingers(void)
 			pl->DropPlayerItem("");
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Butterfingers!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Butterfingers");
 }
 
 static void InstantDualWield(void)
 {
 	if (!InstantWeaponsAllowed())
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Dual Wield: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_DualWieldNothingAllowed");
 		return;
 	}
 
@@ -1822,7 +1812,7 @@ static void InstantDualWield(void)
 		}
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Dual Wield!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_DualWield");
 }
 
 static void InstantRoulette(void)
@@ -1862,11 +1852,11 @@ static void InstantRoulette(void)
 
 	if (!rolled)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Weapon Roulette: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_WeaponRouletteNothingAllowed");
 		return;
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Weapon Roulette!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_WeaponRoulette");
 }
 
 static void InstantRuneBurst(void)
@@ -1884,16 +1874,16 @@ static void InstantRuneBurst(void)
 	}
 
 	if (dropped == 0)
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Rune Burst: nobody had a rune!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RuneBurstNobodyHad");
 	else
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Rune Burst!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RuneBurst");
 }
 
 static void InstantRobinHood(void)
 {
 	if (!InstantWeaponsAllowed())
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Robin Hood: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RobinHoodNothingAllowed");
 		return;
 	}
 
@@ -1928,7 +1918,7 @@ static void InstantRobinHood(void)
 
 	if (!pRich || pRich->pev->frags <= pPoor->pev->frags)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Robin Hood: nobody to rob!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RobinHoodNobodyTo");
 		return;
 	}
 
@@ -1953,8 +1943,7 @@ static void InstantRobinHood(void)
 			pPoor->GiveNamedItem(loot[k]);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Robin Hood: %s was robbed, %s got the loot!\n",
-		STRING(pRich->pev->netname), STRING(pPoor->pev->netname));
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RobinHoodWasRobbed", STRING(pRich->pev->netname), STRING(pPoor->pev->netname));
 }
 
 // One precached pickup per ammo type. A full player's pickup fails and GiveNamedItem removes it, so nothing spills.
@@ -1985,7 +1974,7 @@ static void InstantRandomAmmo(void)
 
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Ammo: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomAmmoNothingAllowed");
 		return;
 	}
 
@@ -1997,7 +1986,7 @@ static void InstantRandomAmmo(void)
 			pl->GiveNamedItem(g_InstantAmmo[ammo].classname);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random Ammo: %s!\n", g_InstantAmmo[ammo].name);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomAmmo", g_InstantAmmo[ammo].name);
 }
 
 static void InstantHotfingers(void)
@@ -2014,7 +2003,7 @@ static void InstantHotfingers(void)
 
 	if (!allowed)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Hotfingers: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_HotfingersNothingAllowedHere");
 		return;
 	}
 
@@ -2030,7 +2019,7 @@ static void InstantHotfingers(void)
 			pWeapon->ThrowWeapon(TRUE);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Hotfingers!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Hotfingers");
 }
 
 static void FillAmmo(CBasePlayer *pl, const char *ammoName, int maxCarry)
@@ -2064,7 +2053,7 @@ static void InstantMaxAmmo(void)
 		FillAmmo(pl, pWeapon->pszAmmo2(), pWeapon->iMaxAmmo2());
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Max Ammo!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_MaxAmmo");
 }
 
 static void InstantDryFire(void)
@@ -2084,7 +2073,7 @@ static void InstantDryFire(void)
 		pWeapon->m_iTripleBangShotsPending = 0;
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Dry Fire!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_DryFire");
 }
 
 static void InstantNoArmor(void)
@@ -2097,14 +2086,14 @@ static void InstantNoArmor(void)
 			pl->pev->armorvalue = 0;
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] No Armor!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NoArmor");
 }
 
 static void InstantPassItLeft(void)
 {
 	if (!InstantWeaponsAllowed())
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Pass It Left: nothing allowed here!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_PassItLeftNothing");
 		return;
 	}
 
@@ -2120,7 +2109,7 @@ static void InstantPassItLeft(void)
 
 	if (count < 2)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Pass It Left: nobody to pass to!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_PassItLeftNobody");
 		return;
 	}
 
@@ -2154,7 +2143,7 @@ static void InstantPassItLeft(void)
 		pReceiver->SelectItem(passed[k]);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Pass It Left!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_PassItLeft");
 }
 
 static void InstantRuneShuffle(void)
@@ -2171,7 +2160,7 @@ static void InstantRuneShuffle(void)
 
 	if (count < 2)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Rune Shuffle: nobody to shuffle!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RuneShuffleNobodyTo");
 		return;
 	}
 
@@ -2186,7 +2175,7 @@ static void InstantRuneShuffle(void)
 			CWorldRunes::GiveRune(holders[(k + 1) % count], runes[k]);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Rune Shuffle!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RuneShuffle");
 }
 
 #define VOLLEY_COUNT	5
@@ -2211,7 +2200,7 @@ static void InstantVolley(const char *projectile, const char *weapon, const char
 
 	if (!allowed)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] %s: nothing allowed here!\n", name);
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", name);
 		return;
 	}
 
@@ -2281,7 +2270,7 @@ static void InstantMineParty(BOOL bNuclear, BOOL bDrug, const char *name)
 
 	if (!allowed)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] %s: nothing allowed here!\n", name);
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", name);
 		return;
 	}
 
@@ -2305,7 +2294,7 @@ static void InstantMineParty(BOOL bNuclear, BOOL bDrug, const char *name)
 		DeployProxMineAt(pl, tr.vecEndPos + tr.vecPlaneNormal * 8, tr.vecPlaneNormal, bNuclear, bDrug, TRUE);
 	}
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] %s! Run!\n", name);
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Run", name);
 }
 
 #define KABOOM_MAGNITUDE	100		// hand-grenade sized; RadiusDamage reaches magnitude * 2.5
@@ -2347,7 +2336,7 @@ static void InstantKaboom(void)
 
 	if (count == 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Kaboom: nothing left to blow up!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_KaboomNothingLeftTo");
 		return;
 	}
 
@@ -2392,7 +2381,7 @@ static void InstantKaboom(void)
 
 	delete[] targets;
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Kaboom!\n");
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Kaboom");
 	UTIL_LogPrintf("Instant mutator \"kaboom\" blew up %d \"func_breakable\" at %.2f\n", listed, gpGlobals->time);
 }
 
@@ -2476,7 +2465,7 @@ void CGameRules::AddInstantMutator(int index)
 				if (pPlayer && pPlayer->IsPlayer() && !pl->IsSpectator() && pl->IsAlive() && !pl->HasDisconnected)
 					pPlayer->pev->health = fmin(pPlayer->pev->health + 1.0f, pPlayer->pev->max_health);
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] +1 health!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_1Health");
 			break;
 		case INSTANT_PLUS_100_ARMOR:
 			for (int i = 1; i <= gpGlobals->maxClients; i++)
@@ -2486,7 +2475,7 @@ void CGameRules::AddInstantMutator(int index)
 				if (pPlayer && pPlayer->IsPlayer() && !pl->IsSpectator() && pl->IsAlive() && !pl->HasDisconnected)
 					pPlayer->pev->armorvalue = fmin(pPlayer->pev->armorvalue + 100.0f, pPlayer->pev->max_health);
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] +100 armor!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_100Armor");
 			break;
 		case INSTANT_PLUS_100_HEALTH:
 			for (int i = 1; i <= gpGlobals->maxClients; i++)
@@ -2496,7 +2485,7 @@ void CGameRules::AddInstantMutator(int index)
 				if (pPlayer && pPlayer->IsPlayer() && !pl->IsSpectator() && pl->IsAlive() && !pl->HasDisconnected)
 					pPlayer->pev->health = fmin(pPlayer->pev->health + 100.0f, pPlayer->pev->max_health);
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] +100 health!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_100Health");
 			break;
 		case INSTANT_1_HEALTH:
 			for (int i = 1; i <= gpGlobals->maxClients; i++)
@@ -2507,7 +2496,7 @@ void CGameRules::AddInstantMutator(int index)
 					&& !pl->HasDisconnected && !FBitSet(pPlayer->pev->flags, FL_GODMODE))
 					pPlayer->pev->health = 1;
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] 1 health!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_1Health2");
 			break;
 		case INSTANT_ACCEPT_ALL_COOKIES:
 			for (int i = 1; i <= gpGlobals->maxClients; ++i)
@@ -2532,7 +2521,7 @@ void CGameRules::AddInstantMutator(int index)
 				}
 			}
 			broadcastChicken = FALSE;
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Accept All Cookies!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_AcceptAllCookies");
 			break;
 		case INSTANT_ALL_GUNS:
 			InstantAllGuns();
@@ -2557,7 +2546,7 @@ void CGameRules::AddInstantMutator(int index)
 				}
 			}
 			broadcastChicken = FALSE;
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Blue Screen of Death!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_BlueScreenOfDeath");
 			break;
 		case INSTANT_BUTTERFINGERS:
 			InstantButterfingers();
@@ -2581,7 +2570,7 @@ void CGameRules::AddInstantMutator(int index)
 					GiveCurrentWeaponAmmoBonus(pl);
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Extra Ammo!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_ExtraAmmo");
 			break;
 		case INSTANT_HOT_POTATO:
 			for (int i = 1; i <= gpGlobals->maxClients; ++i)
@@ -2603,7 +2592,7 @@ void CGameRules::AddInstantMutator(int index)
 					CGrenade::ShootTimed(pPlayer->pev, org, vel, RANDOM_FLOAT(2.0f, 4.0f));
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Hot potato!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_HotPotato");
 			break;
 		case INSTANT_HOTFINGERS:
 			InstantHotfingers();
@@ -2638,7 +2627,7 @@ void CGameRules::AddInstantMutator(int index)
 					}
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Human assassin!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_HumanAssassin");
 			break;
 		case INSTANT_KABOOM:
 			InstantKaboom();
@@ -2663,13 +2652,13 @@ void CGameRules::AddInstantMutator(int index)
 					pPlayer->pev->armorvalue = 69;
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Nice!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Nice");
 			break;
 		case INSTANT_NO_ARMOR:
 			InstantNoArmor();
 			break;
 		case INSTANT_NOTHING:
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Nothing selected!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingSelected");
 			break;
 		case INSTANT_NUKE_PARTY:
 			InstantMineParty(TRUE, FALSE, "Nuke Party");
@@ -2711,7 +2700,7 @@ void CGameRules::AddInstantMutator(int index)
 					}
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Pet Chumtoad!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_PetChumtoad");
 			break;
 		case INSTANT_PET_SNARK:
 			for (int i = 1; i <= gpGlobals->maxClients; ++i)
@@ -2744,7 +2733,7 @@ void CGameRules::AddInstantMutator(int index)
 					}
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Pet Snark!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_PetSnark");
 			break;
 		case INSTANT_PIPE_VOLLEY:
 			InstantVolley("flying_crowbar", "weapon_crowbar", "weapons/cbar_miss1.wav", "Pipe Volley");
@@ -2761,7 +2750,7 @@ void CGameRules::AddInstantMutator(int index)
 					&& !pl->HasDisconnected && !FBitSet(pPlayer->pev->flags, FL_GODMODE))
 					pPlayer->TakeDamage(VARS(eoNullEntity), VARS(eoNullEntity), RANDOM_FLOAT(10.0f, 20.0f), DMG_SLASH);
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Random damage!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_RandomDamage");
 			break;
 		case INSTANT_RANDOM_AMMO:
 			InstantRandomAmmo();
@@ -2802,7 +2791,7 @@ void CGameRules::AddInstantMutator(int index)
 					pPlayer->pev->armorvalue = 67;
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Six, seeeeven!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_SixSeeeeven");
 			break;
 		case INSTANT_SWAP_HEALTH_ARMOR:
 			for (int i = 1; i <= gpGlobals->maxClients; i++)
@@ -2826,7 +2815,7 @@ void CGameRules::AddInstantMutator(int index)
 					}
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Swap health and armor!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_SwapHealthAndArmor");
 			break;
 		case INSTANT_TRIPMINE:
 			for (int i = 1; i <= gpGlobals->maxClients; ++i)
@@ -2852,7 +2841,7 @@ void CGameRules::AddInstantMutator(int index)
 					}
 				}
 			}
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Mutators] Tripmine!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Tripmine");
 			break;
 		case INSTANT_UNARM:
 			InstantUnarm();

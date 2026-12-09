@@ -89,7 +89,7 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 		if (!IsEqual)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Chilldemic Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Skeletons"));
@@ -461,7 +461,7 @@ void CHalfLifeChilldemic::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Chilldemic\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForChilldemic", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -521,7 +521,7 @@ void CHalfLifeChilldemic::Think( void )
 		ALERT(at_console, "clients set to %d, virus set to index=%d\n", clients, skeleton);
 #endif
 		plr->pev->fuser4 = TEAM_SKELETONS;
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Demic] %s is patient zero!\n", STRING(plr->pev->netname)));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Demic_IsPatientZero", STRING(plr->pev->netname));
 
 		g_GameInProgress = TRUE;
 		
@@ -804,8 +804,7 @@ void CHalfLifeChilldemic::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller
 		if (survivors_left >= 1)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[Demic] %s has been infected! %d Survivors remain!\n",
-			STRING(pVictim->pev->netname), survivors_left));
+			"#CI_Demic_HasBeenInfectedSurvivors", STRING(pVictim->pev->netname), UTIL_dtos1(survivors_left));
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_MASSACRE);
@@ -813,7 +812,7 @@ void CHalfLifeChilldemic::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller
 		}
 		else if (survivors_left == 0)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Demic] Survivors defeated!\n"));
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Demic_SurvivorsDefeated");
 		}
 
 		pVictim->pev->fuser4 = RADAR_VIRUS;

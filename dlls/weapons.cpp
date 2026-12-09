@@ -1457,7 +1457,7 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 				}
 			}
 			else
-				ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "All decoys are deployed.\n");
+				ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "#CI_AllDecoysAreDeployed");
 			m_pPlayer->m_flNextAttack = m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.25;
 			m_pPlayer->pev->button &= ~IN_RELOAD;
 		}
@@ -3821,7 +3821,7 @@ void CBasePlayerWeapon::ThrowWeapon( BOOL holdingSomething )
 
 	if (!g_pGameRules->IsAllowedToDropWeapon(m_pPlayer))
 	{
-		ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "Throw is disabled in this gamemode.");
+		ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "#CI_ThrowIsDisabledIn");
 		m_pPlayer->m_fOffhandTime = gpGlobals->time + 0.5;
 		return;
 	}
@@ -3855,7 +3855,7 @@ void CBasePlayerWeapon::ProvideDualItem(CBasePlayer *pPlayer, const char *pszNam
 		stricmp(pszName, "weapon_chaingun") == 0 ||
 		stricmp(pszName, "weapon_hgun") == 0
 		)) {
-		ClientPrint( pPlayer->pev, HUD_PRINTTALK, "[Game] You picked up a dual weapon. Swap between dual and single using \"impulse 205\".\n" );
+		ClientPrint( pPlayer->pev, HUD_PRINTTALK, "#CI_Game_YouPickedUpA" );
 		pPlayer->m_iShownDualMessage = 1;
 	}
 }

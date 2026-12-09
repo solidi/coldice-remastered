@@ -340,7 +340,7 @@ void CHalfLifeCaptureTheChumtoad::Think( void )
 						MESSAGE_BEGIN(MSG_BROADCAST, gmsgPlayClientSound);
 							WRITE_BYTE(CLIENT_SOUND_EBELL);
 						MESSAGE_END();
-						UTIL_ClientPrintAll(HUD_PRINTTALK, looseCount > 1 ? "[CtC] The chumtoads have teleported!\n" : "[CtC] The chumtoad has teleported!\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, looseCount > 1 ? "#CI_Ctc_ToadsTeleported" : "#CI_Ctc_ToadTeleported");
 					}
 					else
 					{
@@ -502,8 +502,7 @@ void CHalfLifeCaptureTheChumtoad::CaptureCharm( CBasePlayer *pPlayer )
 		WRITE_BYTE( 200 );	// brightness
 	MESSAGE_END();
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[CtC] %s has captured the chumtoad!\n",
-	STRING(pPlayer->pev->netname));
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Ctc_HasCapturedTheChumtoad", STRING(pPlayer->pev->netname));
 
 	if (gpGlobals->time >= m_flCtCNextPickDropSoundTime)
 	{
@@ -554,8 +553,7 @@ CBaseEntity *CHalfLifeCaptureTheChumtoad::DropCharm( CBasePlayer *pPlayer, Vecto
 		WRITE_SHORT( pPlayer->entindex() );	// entity
 	MESSAGE_END();
 
-	UTIL_ClientPrintAll(HUD_PRINTTALK, "[CtC] %s has dropped the chumtoad!\n",
-		STRING(pPlayer->pev->netname));
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Ctc_HasDroppedTheChumtoad", STRING(pPlayer->pev->netname));
 
 	if (gpGlobals->time >= m_flCtCNextPickDropSoundTime)
 	{
@@ -682,8 +680,7 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 						WRITE_SHORT( g_pGameRules->GetTeamIndex( pPlayer->m_szTeamName ) + 1 );
 					MESSAGE_END();
 
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[CtC] %s has scored a point!\n", 
-						STRING(pPlayer->pev->netname));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Ctc_HasScoredAPoint", STRING(pPlayer->pev->netname));
 					
 					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_ToadPoint");
 					if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
