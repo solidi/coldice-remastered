@@ -31,7 +31,7 @@ static WCHAR CyrillicLetter( int i )
 class CGlyphCanvas
 {
 public:
-	CGlyphCanvas( const char *fontName, int fontHeight, int weight, int wide, int tall )
+	CGlyphCanvas( const char *fontName, int fontHeight, int weight, int wide, int tall, int fontWidth = 0 )
 		: m_dc( NULL ), m_bmp( NULL ), m_font( NULL ), m_oldBmp( NULL ), m_oldFont( NULL ), m_pBits( NULL ),
 		  m_wide( wide ), m_tall( tall )
 	{
@@ -48,7 +48,7 @@ public:
 		bmi.bmiHeader.biBitCount = 32;
 		bmi.bmiHeader.biCompression = BI_RGB;
 		m_bmp = CreateDIBSection( m_dc, &bmi, DIB_RGB_COLORS, &m_pBits, NULL, 0 );
-		m_font = CreateFontA( fontHeight, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS,
+		m_font = CreateFontA( fontHeight, fontWidth, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS,
 			CLIP_DEFAULT_PRECIS, NONANTIALIASED_QUALITY, DEFAULT_PITCH, fontName && fontName[0] ? fontName : "Arial" );
 		if ( !m_bmp || !m_pBits || !m_font )
 			return;
@@ -74,6 +74,12 @@ public:
 	}
 
 	bool IsValid() const { return m_oldFont != NULL; }
+
+	int AverageCharWidth() const
+	{
+		TEXTMETRICA tm;
+		return GetTextMetricsA( m_dc, &tm ) ? tm.tmAveCharWidth : 0;
+	}
 
 	// Draws one glyph at (x, y) on a cleared canvas and returns its ink box (false if empty).
 	bool Draw( WCHAR wc, int x, int y, int &minX, int &maxX, int &minY, int &maxY, int &ink )
@@ -110,40 +116,85 @@ private:
 	int m_wide, m_tall;
 };
 
+// Extra pixels between Cyrillic letters in VGUI1. The engine advances each byte by its own
+// width for that cell, so the gap grows only by drawing the letter narrower.
+#define CYRILLIC_EXTRA_SPACING 2
+
 // Renders А-я into CYRILLIC_GLYPH_COUNT cells of cellWide x cellTall (1 = ink), each
 // cropped to its ink and starting at column 0; pWidths receives the ink widths.
+// Each letter is drawn with the widest condensed font that makes it CYRILLIC_EXTRA_SPACING
+// pixels narrower than its natural width.
 static bool RenderCyrillicGlyphs( const char *fontName, int fontHeight, int weight, int yOffset, int cellWide,
 	int cellTall, unsigned char *pCells, int *pWidths )
 {
 	if ( fontHeight <= 0 || cellTall <= 0 || cellWide <= fontHeight )
 		return false;
 
-	CGlyphCanvas canvas( fontName, fontHeight, weight > 0 ? weight : FW_NORMAL, cellWide, cellTall );
-	if ( !canvas.IsValid() )
-		return false;
-
+	weight = weight > 0 ? weight : FW_NORMAL;
 	const int pad = fontHeight / 4 + 1; // room for glyphs with a negative left bearing
-	for ( int i = 0; i < CYRILLIC_GLYPH_COUNT; i++ )
+	int target[CYRILLIC_GLYPH_COUNT];
+	bool done[CYRILLIC_GLYPH_COUNT];
+	int avgWide = 0;
+
 	{
-		unsigned char *cell = &pCells[i * cellWide * cellTall];
-		memset( cell, 0, cellWide * cellTall );
-
-		int minX, maxX, minY, maxY, ink;
-		if ( !canvas.Draw( CyrillicLetter( i ), pad, yOffset, minX, maxX, minY, maxY, ink ) )
+		CGlyphCanvas canvas( fontName, fontHeight, weight, cellWide, cellTall );
+		if ( !canvas.IsValid() )
+			return false;
+		avgWide = canvas.AverageCharWidth();
+		for ( int i = 0; i < CYRILLIC_GLYPH_COUNT; i++ )
 		{
-			pWidths[i] = fontHeight / 3;
-			continue;
-		}
-
-		// Crop to the ink so every glyph starts at column 0, like the bitmap fonts.
-		pWidths[i] = maxX - minX + 1;
-		for ( int y = 0; y < cellTall; y++ )
-		{
-			for ( int x = minX; x <= maxX; x++ )
-				cell[y * cellWide + ( x - minX )] = canvas.Ink( x, y ) ? 1 : 0;
+			int minX, maxX, minY, maxY, ink;
+			done[i] = !canvas.Draw( CyrillicLetter( i ), pad, yOffset, minX, maxX, minY, maxY, ink );
+			target[i] = done[i] ? 0 : maxX - minX + 1 - CYRILLIC_EXTRA_SPACING;
+			if ( done[i] )
+			{
+				memset( &pCells[i * cellWide * cellTall], 0, cellWide * cellTall );
+				pWidths[i] = fontHeight / 3;
+			}
 		}
 	}
-	return true;
+
+	const int minWide = avgWide / 2 > 1 ? avgWide / 2 : 1;
+	for ( int fontWidth = avgWide; fontWidth >= minWide; fontWidth-- )
+	{
+		CGlyphCanvas canvas( fontName, fontHeight, weight, cellWide, cellTall, fontWidth );
+		if ( !canvas.IsValid() )
+			continue;
+
+		const bool last = fontWidth == minWide;
+		for ( int i = 0; i < CYRILLIC_GLYPH_COUNT; i++ )
+		{
+			if ( done[i] )
+				continue;
+
+			int minX, maxX, minY, maxY, ink;
+			if ( !canvas.Draw( CyrillicLetter( i ), pad, yOffset, minX, maxX, minY, maxY, ink ) )
+				continue;
+			if ( maxX - minX + 1 > target[i] && !last )
+				continue;
+
+			// Crop to the ink so every glyph starts at column 0, like the bitmap fonts.
+			unsigned char *cell = &pCells[i * cellWide * cellTall];
+			memset( cell, 0, cellWide * cellTall );
+			pWidths[i] = maxX - minX + 1;
+			for ( int y = 0; y < cellTall; y++ )
+			{
+				for ( int x = minX; x <= maxX; x++ )
+					cell[y * cellWide + ( x - minX )] = canvas.Ink( x, y ) ? 1 : 0;
+			}
+			done[i] = true;
+		}
+	}
+
+	for ( int i = 0; i < CYRILLIC_GLYPH_COUNT; i++ )
+	{
+		if ( !done[i] ) // no condensed font drew it; leave the cell blank rather than garbage
+		{
+			memset( &pCells[i * cellWide * cellTall], 0, cellWide * cellTall );
+			pWidths[i] = fontHeight / 3;
+		}
+	}
+	return avgWide > 0;
 }
 
 // Bitmap fonts are RLE 32-bit TGAs with 256 glyph cells side by side, drawn one glyph
@@ -266,14 +317,14 @@ bool PatchBitmapFontCyrillic( const unsigned char *pData, int dataLen, const cha
 		{
 			const int x0 = CyrillicCell( i ) * cell;
 			const int w = widths[i];
-			const int dstW = w < cell - 1 ? w : cell - 1; // squeeze the rare glyph wider than its cell
+			const int dstW = w < cell - 2 ? w : cell - 2; // squeeze the rare glyph wider than its cell
 			const unsigned char *g = &glyphs[i * scratchWide * tall];
 			for ( int y = 0; y < tall; y++ )
 			{
 				unsigned int *row = &img[y * wide + x0];
 				memset( row, 0, cell * 4 );
 				for ( int x = 0; x < dstW; x++ )
-					row[x] = g[y * scratchWide + x * w / dstW] ? 0xFFFFFFFF : 0;
+					row[1 + x] = g[y * scratchWide + x * w / dstW] ? 0xFFFFFFFF : 0;
 			}
 		}
 
