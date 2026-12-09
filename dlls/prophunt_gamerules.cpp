@@ -504,8 +504,8 @@ void CHalfLifePropHunt::DetermineWinner( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Numerous victors!");
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[PropHunt] Round ends with winners!\n");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[PropHunt]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Prophunt Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iPropsRemain ? "Props" : "Hunters"));
@@ -519,8 +519,8 @@ void CHalfLifePropHunt::DetermineWinner( void )
 	}
 	else
 	{
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Round is over!\nNo one has won!\n");
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[PropHunt] Round ends with no winners!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[PropHunt]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 			WRITE_STRING("Prophunt Completed!");
 			WRITE_STRING("");
@@ -878,7 +878,7 @@ void CHalfLifePropHunt::Think( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Hunters are free!");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_HuntersFree");
 
 			// Restore mutators when round begins
 			RestoreMutators();
@@ -911,7 +911,7 @@ void CHalfLifePropHunt::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -1014,7 +1014,7 @@ void CHalfLifePropHunt::Think( void )
 			WRITE_STRING( "props" );
 		MESSAGE_END();
 
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[PropHunt] %d players have entered the arena!\n", clients));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_PlayersEntered", "[PropHunt]", UTIL_dtos1(clients));
 
 		flUpdateTime = gpGlobals->time; // force now, so hunter freeze immediately.
 		return;
@@ -1263,7 +1263,7 @@ void CHalfLifePropHunt::FPlayerTookDamage( float flDamage, CBasePlayer *pVictim,
 		pPlayerAttacker = (CBasePlayer *)pKiller;
 		if ( pPlayerAttacker != pVictim && !pPlayerAttacker->pev->fuser4 && !pVictim->pev->fuser4 )
 		{
-			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "Destroy the props!\nNot your teammate!");
+			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "#CI_DestroyProps");
 		}
 	}
 }

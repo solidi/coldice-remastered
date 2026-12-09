@@ -298,7 +298,7 @@ void CHalfLifeCaptureTheChumtoad::Think( void )
 					if (CreateChumtoad())
 					{
 						totalToads++;
-						UTIL_ClientPrintAll(HUD_PRINTTALK, "[CtC] A chumtoad has spawned!\n");
+						UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_ToadSpawned");
 						MESSAGE_BEGIN(MSG_BROADCAST, gmsgPlayClientSound);
 							WRITE_BYTE(CLIENT_SOUND_CTF_CAPTURE);
 						MESSAGE_END();
@@ -659,7 +659,7 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 
 				if (RANDOM_LONG(0, pPlayer->m_iChumtoadDropCounter) == 0 && pPlayer->m_pActiveItem)
 				{
-					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "The chumtoad slipped away!\n");
+					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_ToadSlipped");
 					CBasePlayerWeapon *weapon = (CBasePlayerWeapon *)pPlayer->m_pActiveItem;
 					weapon->SendWeaponAnim( 5 );
 					weapon->PrimaryAttack();
@@ -685,7 +685,7 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 					UTIL_ClientPrintAll(HUD_PRINTTALK, "[CtC] %s has scored a point!\n", 
 						STRING(pPlayer->pev->netname));
 					
-					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, UTIL_VarArgs("You Have Scored a Point!\n"));
+					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_ToadPoint");
 					if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 					{
 						MESSAGE_BEGIN( MSG_ONE_UNRELIABLE, gmsgPlayClientSound, NULL, pPlayer->edict() );

@@ -1583,7 +1583,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 			if (!IsHeadshotPvpFinalBlow(this, pKillerPlayer))
 			{
 				if (!FBitSet(pevAttacker->flags, FL_FAKECLIENT))
-					ClientPrint(pevAttacker, HUD_PRINTCENTER, "Headshot required for frag!\n");
+					ClientPrint(pevAttacker, HUD_PRINTCENTER, "#CI_Headshot");
 
 				if (pev->health <= 0)
 					pev->health = 1;

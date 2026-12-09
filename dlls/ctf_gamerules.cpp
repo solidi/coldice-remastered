@@ -144,7 +144,7 @@ void CFlagCharm::ReturnThink( void )
 		MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 			WRITE_BYTE(CLIENT_SOUND_EBELL);
 		MESSAGE_END();
-		UTIL_ClientPrintAll( HUD_PRINTCENTER, "%s flag returned to base!", (pev->fuser4 == RADAR_FLAG_RED) ? "Red" : "Blue" );
+		UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_FlagReturned", (pev->fuser4 == RADAR_FLAG_RED) ? "#CI_Team_Red" : "#CI_Team_Blue" );
 
 		UTIL_SetOrigin(pev, returnOrigin);
 		pev->angles = g_vecZero;
@@ -207,7 +207,7 @@ void CFlagCharm::FlagTouch( CBaseEntity *pOther )
 						WRITE_STRING("");
 					MESSAGE_END();
 
-					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, UTIL_VarArgs("You have the %s flag!", (pPlayer->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
+					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_HaveFlag", (pPlayer->pev->fuser4 == TEAM_RED) ? "#CI_Team_Blue" : "#CI_Team_Red");
 				}
 
 				if (pPlayer->pev->fuser4 == TEAM_RED)
@@ -268,7 +268,7 @@ void CFlagCharm::FlagTouch( CBaseEntity *pOther )
 					MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 						WRITE_BYTE(CLIENT_SOUND_NOPE);
 					MESSAGE_END();
-					UTIL_ClientPrintAll( HUD_PRINTCENTER, "%s flag returned by %s!", (pev->fuser4 == RADAR_FLAG_RED) ? "Red" : "Blue", STRING(pPlayer->pev->netname) );
+					UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_FlagReturnedBy", (pev->fuser4 == RADAR_FLAG_RED) ? "#CI_Team_Red" : "#CI_Team_Blue", STRING(pPlayer->pev->netname) );
 				}
 			}
 		}
@@ -277,7 +277,7 @@ void CFlagCharm::FlagTouch( CBaseEntity *pOther )
 			// Touch my flag while holding the enemies one
 			if ((pPlayer->pev->fuser4 + RADAR_FLAG_BLUE) == pev->fuser4)
 			{
-				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "Cannot return while holding a flag!");
+				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_CantReturnFlag");
 				pPlayer->m_fFlagTime = gpGlobals->time + 1.0;
 			}
 		}
@@ -427,8 +427,8 @@ void CFlagBase::CTFTouch( CBaseEntity *pOther )
 						}
 					}
 
-					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "You've scored!");
-					UTIL_ClientPrintAll(HUD_PRINTCENTER, "%s scored for the %s team!\n", STRING(pPlayer->pev->netname), pPlayer->m_szTeamName);
+					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_YouScored");
+					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_ScoredFor", STRING(pPlayer->pev->netname), (pPlayer->pev->fuser4 == TEAM_RED) ? "#CI_Team_Red" : "#CI_Team_Blue");
 
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgPlayClientSound);
 						WRITE_BYTE(CLIENT_SOUND_CTF_CAPTURE);
@@ -451,7 +451,7 @@ void CFlagBase::CTFTouch( CBaseEntity *pOther )
 				}
 				else
 				{
-					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "Cannot score while flag is missing!");
+					ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_CantScoreFlag");
 					pPlayer->m_fFlagTime = gpGlobals->time + 1.0;
 				}
 			}

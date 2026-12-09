@@ -516,7 +516,7 @@ void CHalfLifeLoot::ExposeLoot( void )
 	}
 
 	// Center-screen flash
-	UTIL_ClientPrintAll( HUD_PRINTCENTER, "Loot Exposed!\nFind it!\n" );
+	UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_LootExposed" );
 
 	// Objective panel for every real player
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
@@ -776,7 +776,7 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 		ALERT(at_console, "[Loot] Goal at (%.0f, %.0f, %.0f)\n", goalPos.x, goalPos.y, goalPos.z);
 	}
 
-	UTIL_ClientPrintAll( HUD_PRINTTALK, "[Loot] Crates have been dropped! One contains the loot!\n" );
+	UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_CratesDropped" );
 }
 
 // ============================================================
@@ -960,7 +960,7 @@ void CHalfLifeLoot::StartRound( int clients )
 	m_bLootExposed        = FALSE;
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK,
-	    UTIL_VarArgs("[Loot] %d players have entered! Find and break crates!\n", clients) );
+	    "#CI_LootEntered", UTIL_dtos1(clients) );
 }
 
 // ============================================================
@@ -1353,8 +1353,8 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 		else
 		{
 			// No one held the loot, or exact tie
-			UTIL_ClientPrintAll( HUD_PRINTCENTER, "No winner this round!\n" );
-			UTIL_ClientPrintAll( HUD_PRINTTALK, "[Loot] Round ends with no winner!\n" );
+			UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_NoWinnerRound" );
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_RoundNoWinners", "[Loot]" );
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
 				WRITE_STRING( "Loot Complete!" );
 				WRITE_STRING( "No winner this round" );
@@ -1820,8 +1820,8 @@ void CHalfLifeLoot::Think( void )
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0f;
 			UTIL_ClientPrintAll( HUD_PRINTCENTER,
-			    UTIL_VarArgs("Battle will begin in %.0f\n",
-			    (m_fWaitForPlayersTime + 5) - gpGlobals->time) );
+			    "#CI_BattleBegins",
+			    UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time) );
 			return;
 		}
 

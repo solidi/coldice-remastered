@@ -149,7 +149,7 @@ void CHalfLifeGunGame::ProcessPendingLevelUps( void )
 				WRITE_BYTE(CLIENT_SOUND_LEVEL_UP);
 			MESSAGE_END();
 		}
-		ClientPrint(plr->pev, HUD_PRINTCENTER, UTIL_VarArgs("You Have Leveled Up!\n"));
+		ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_LeveledUp");
 	}
 }
 
@@ -541,7 +541,7 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 						pAttacker->m_iRoundWins++;
 						pAttacker->Celebrate();
 
-						UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("%s has won GunGame!\n", STRING(pAttacker->pev->netname)));
+						UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_GunGameWon", STRING(pAttacker->pev->netname));
 
 						for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 						{

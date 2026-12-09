@@ -149,7 +149,7 @@ void CColdSpot::ColdSpotThink( void )
 			// Block scoring if something other than the player stopped the trace
 			if ( tr.flFraction < 1.0f && tr.pHit != ent->edict() )
 			{
-				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "To score, see the cold spot center!\n");
+				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_SpotCenter");
 				continue; // Something is blocking the view, skip this player
 			}
 
@@ -194,7 +194,7 @@ void CColdSpot::ColdSpotThink( void )
 
 		if ( bContested )
 		{
-			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "Spot contested. Hold it alone to score!\n");
+			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_SpotContested");
 		}
 	}
 
@@ -486,7 +486,7 @@ void CHalfLifeColdSpot::Think( void )
 		MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 			WRITE_BYTE(CLIENT_SOUND_EBELL);
 		MESSAGE_END();
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[ColdSpot] The cold spot has moved!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SpotMoved");
 
 		if (!m_fColdSpotTime)
 			m_fSpawnColdSpot = 0;

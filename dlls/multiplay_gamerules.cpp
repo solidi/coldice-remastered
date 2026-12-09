@@ -1958,17 +1958,17 @@ BOOL CHalfLifeMultiplay::HasGameTimerExpired( void )
 
 	if ( !_30secwarning && (m_flRoundTimeLimit - 30) < gpGlobals->time )
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Game] 30 second warning...\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SecondWarning", "30");
 		_30secwarning = TRUE;
 	}
 	else if ( !_15secwarning && (m_flRoundTimeLimit - 15) < gpGlobals->time )
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Game] 15 second warning...\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SecondWarning", "15");
 		_15secwarning = TRUE;
 	}
 	else if ( !_3secwarning && (m_flRoundTimeLimit - 3) < gpGlobals->time )
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Game] 3 second warning...\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SecondWarning", "3");
 		_3secwarning = TRUE;
 	}
 
@@ -2148,14 +2148,14 @@ void CHalfLifeMultiplay::DisplayWinnersGoods( CBasePlayer *pPlayer )
 	//and display to the world what he does best!
 	if (roundlimit.value > 0)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Game] %s has won round #%d of %d!\n", STRING(pPlayer->pev->netname), m_iSuccessfulRounds+1, (int)roundlimit.value));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_WonRoundOf", STRING(pPlayer->pev->netname), UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value));
 		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Game] %s record is %i for %i [%.1f%%%%]\n", STRING(pPlayer->pev->netname),
 			pPlayer->m_iRoundWins,
 			pPlayer->m_iRoundPlays,
 			((float)pPlayer->m_iRoundWins / (float)pPlayer->m_iRoundPlays) * 100 ));
 	}
 	else
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Game] %s has won the round!\n", STRING(pPlayer->pev->netname)));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_WonRound", STRING(pPlayer->pev->netname));
 }
 
 void CHalfLifeMultiplay::ResetGameMode( void )
@@ -2376,8 +2376,8 @@ void CHalfLifeMultiplay :: UpdateGameMode( CBasePlayer *pPlayer )
 void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 {
 	// notify other clients of player joining the game
-	UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "[Game] %s has joined the game\n", 
-		( pl->pev->netname && STRING(pl->pev->netname)[0] != 0 ) ? STRING(pl->pev->netname) : "unconnected" ) );
+	UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "#CI_Joined",
+		( pl->pev->netname && STRING(pl->pev->netname)[0] != 0 ) ? STRING(pl->pev->netname) : "unconnected" );
 
 	// team match?
 	if ( g_teamplay )
@@ -2724,9 +2724,9 @@ void CHalfLifeMultiplay :: PlayerThink( CBasePlayer *pPlayer )
 
 	if (pPlayer->m_iShownWelcomeMessage != -1 && pPlayer->m_iShownWelcomeMessage < gpGlobals->time) {
 #ifdef GIT
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[System] Welcome to Cold Ice Remastered v1.2 (%s). For commands, type \"help\" in the console.\n", TO_STRING(GIT));
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_WelcomeVersion", TO_STRING(GIT));
 #else
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[System] Welcome to Cold Ice Remastered v1.2. For commands, type \"help\" in the console.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Welcome");
 #endif
 
 		CBaseEntity *pT = UTIL_FindEntityByClassname( NULL, "trigger_mp3audio");
@@ -3179,7 +3179,7 @@ void CHalfLifeMultiplay :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKille
 		else if (!revivePlayerKill && headshotEnabled && !headshotPlayerKill)
 		{
 			if (!FBitSet(pKiller->flags, FL_FAKECLIENT))
-				ClientPrint(pKiller, HUD_PRINTCENTER, "Headshot required for frag!\n");
+				ClientPrint(pKiller, HUD_PRINTCENTER, "#CI_Headshot");
 		}
 
 		if (!revivePlayerKill &&
@@ -3191,7 +3191,7 @@ void CHalfLifeMultiplay :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKille
 
 		if (!revivePlayerKill && headshotFragCreditAllowed && !m_iFirstBloodDecided && PlayerRelationship( pVictim, peKiller ) != GR_TEAMMATE)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("%s achieves first blood!\n", STRING(pKiller->netname) ));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_FirstBlood", STRING(pKiller->netname));
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_FIRSTBLOOD);
 			MESSAGE_END();

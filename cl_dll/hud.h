@@ -499,6 +499,7 @@ public:
 	static char *LocaliseTextString( const char *msg, char *dst_buffer, int buffer_size );
 	static char *BufferedLocaliseTextString( const char *msg );
 	char *LookupString( const char *msg_name, int *msg_dest = NULL );
+	static const char *LookupLine( const char *msg_name, const char *fallback );
 	int MsgFunc_TextMsg(const char *pszName, int iSize, void *pbuf);
 };
 

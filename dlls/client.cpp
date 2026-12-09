@@ -2033,7 +2033,7 @@ void ClientCommand( edict_t *pEntity )
 				// is intentionally NOT called -- the round-start ingress (InsertClientsIntoArena
 				// or Arena's manual selection) will admit them when the round flips.
 				pev->iuser3 = 0;
-				ClientPrint( pev, HUD_PRINTCENTER, "You will play next round\n" );
+				ClientPrint( pev, HUD_PRINTCENTER, "#CI_PlayNextRound" );
 			}
 		}
 	}
@@ -2103,11 +2103,11 @@ void ClientCommand( edict_t *pEntity )
 			pPlayer->StartObserver(pentSpawnSpot->v.origin, VARS(pentSpawnSpot)->angles);
 
 			// Acknowledge the choice on-screen so the player sees the limbo menu dismiss.
-			ClientPrint( pev, HUD_PRINTCENTER, "You will remain in spectator mode\nUse +commandmenu for the menu\n" );
+			ClientPrint( pev, HUD_PRINTCENTER, "#CI_RemainSpectator" );
 
 			// notify other clients of player switching to spectator mode
-			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "[Game] %s switched to spectator mode\n", 
-			 	( pev->netname && STRING(pev->netname)[0] != 0 ) ? STRING(pev->netname) : "unconnected" ) );
+			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "#CI_SwitchedSpectator",
+			 	( pev->netname && STRING(pev->netname)[0] != 0 ) ? STRING(pev->netname) : "unconnected" );
 		}
 		else
 			ClientPrint( pev, HUD_PRINTCONSOLE, "[System] Spectator mode is disabled.\n" );

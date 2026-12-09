@@ -24,6 +24,7 @@
 #include "cl_util.h"
 #include <string.h>
 #include <stdio.h>
+#include <ctype.h>
 #include "parsemsg.h"
 
 #include "vgui_TeamFortressViewport.h"
@@ -135,13 +136,74 @@ void StripEndNewlineFromString( char *str )
 		str[s] = 0;
 }
 
-// converts all '\r' characters to '\n', so that the engine can deal with the properly
-// returns a pointer to str
-char* ConvertCRtoNL( char *str )
+// Looks up a titles.txt entry (name without '#') as a single line for labels.
+// Returns fallback when the entry is missing, e.g. an older titles.txt.
+const char *CHudTextMessage::LookupLine( const char *msg_name, const char *fallback )
 {
-	for ( char *ch = str; *ch != 0; ch++ )
-		if ( *ch == '\r' )
-			*ch = '\n';
+	static char szLines[4][64];
+	static int iNext = 0;
+
+	client_textmessage_t *clmsg = TextMessageGet( msg_name );
+	if ( !clmsg || !clmsg->pMessage || !clmsg->pMessage[0] )
+		return fallback;
+
+	char *dst = szLines[iNext];
+	iNext = ( iNext + 1 ) % 4;
+	safe_strcpy( dst, clmsg->pMessage, sizeof( szLines[0] ) );
+	for ( char *ch = dst; *ch; ch++ )
+	{
+		if ( *ch == '\r' || *ch == '\n' )
+		{
+			*ch = 0;
+			break;
+		}
+	}
+	return dst;
+}
+
+// Chat messages arrive as "[HH:MM] <msg>" (UTIL_ClientPrintAll/ClientPrint in dlls/util.cpp).
+// When <msg> is a titles.txt token, copies the timestamp into prefix and returns the token.
+static const char *SplitTimestampPrefix( const char *msg, char *prefix, int prefix_size )
+{
+	prefix[0] = 0;
+	if ( !msg || strlen( msg ) < 9 || prefix_size < 9 )
+		return msg;
+
+	const unsigned char *m = (const unsigned char *)msg;
+	if ( m[0] == '[' && isdigit( m[1] ) && isdigit( m[2] ) && m[3] == ':' &&
+		isdigit( m[4] ) && isdigit( m[5] ) && m[6] == ']' && m[7] == ' ' && m[8] == '#' )
+	{
+		memcpy( prefix, msg, 8 );
+		prefix[8] = 0;
+		return msg + 8;
+	}
+	return msg;
+}
+
+// titles.txt entries keep their file line endings ("\r\n" in CRLF files, the last '\n' is cut by the engine).
+// Collapses "\r\n" to '\n', turns any remaining '\r' into '\n', and optionally guarantees a trailing '\n'.
+static char *NormalizeNewlines( char *str, int buffer_size, bool ensure_trailing )
+{
+	char *dst = str;
+	for ( char *src = str; *src; src++ )
+	{
+		if ( *src == '\r' )
+		{
+			if ( src[1] == '\n' )
+				continue;
+			*dst++ = '\n';
+		}
+		else
+			*dst++ = *src;
+	}
+	*dst = 0;
+
+	int len = dst - str;
+	if ( ensure_trailing && len > 0 && str[len - 1] != '\n' && len + 1 < buffer_size )
+	{
+		str[len] = '\n';
+		str[len + 1] = 0;
+	}
 	return str;
 }
 
@@ -165,8 +227,11 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 #define MSG_BUF_SIZE 128
 	static char szBuf[6][MSG_BUF_SIZE];
-	char *msg_text = LookupString( READ_STRING(), &msg_dest );
-	msg_text = safe_strcpy( szBuf[0], msg_text , MSG_BUF_SIZE);
+	char szPrefix[16];
+	const char *msg_body = SplitTimestampPrefix( READ_STRING(), szPrefix, sizeof( szPrefix ) );
+	char *msg_text = LookupString( msg_body, &msg_dest );
+	safe_sprintf( szBuf[0], MSG_BUF_SIZE, "%s%s", szPrefix, msg_text );
+	msg_text = szBuf[0];
 
 	// keep reading strings and using C format strings for subsituting the strings into the localised text string
 	char *sstr1 = LookupString( READ_STRING() );
@@ -190,23 +255,23 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	{
 	case HUD_PRINTCENTER:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		CenterPrint( ConvertCRtoNL( psz ) );
+		CenterPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, false ) );
 		break;
 
 	case HUD_PRINTNOTIFY:
 		psz[0] = 1;  // mark this message to go into the notify buffer
-		safe_sprintf( psz+1, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+		safe_sprintf( psz+1, MSG_BUF_SIZE - 1, msg_text, sstr1, sstr2, sstr3, sstr4 );
+		ConsolePrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ) );
 		break;
 
 	case HUD_PRINTTALK:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		gHUD.m_SayText.SayTextPrint( ConvertCRtoNL( psz ), 128 );
+		gHUD.m_SayText.SayTextPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ), 128 );
 		break;
 
 	case HUD_PRINTCONSOLE:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+		ConsolePrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ) );
 		break;
 	}
 

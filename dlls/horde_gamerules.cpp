@@ -213,8 +213,8 @@ void CHalfLifeHorde::DetermineWinner( void )
 	}
 	else
 	{
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Round is over!\nNo one has won!\n");
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Horde] Round ends with no winners!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Horde]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 			WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
 			WRITE_STRING("");
@@ -447,7 +447,7 @@ void CHalfLifeHorde::Think( void )
 
 			if (m_iTotalEnemies)
 			{
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Wave %d begins!\n", m_iWaveNumber));
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_WaveBegins", UTIL_dtos1(m_iWaveNumber));
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING(UTIL_VarArgs("Wave #%d", m_iWaveNumber));
 					WRITE_STRING(UTIL_VarArgs("Enemies remain: %d", m_iEnemiesRemain));
@@ -760,7 +760,7 @@ void CHalfLifeHorde::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -820,8 +820,8 @@ void CHalfLifeHorde::Think( void )
 			WRITE_STRING( "survivors" );
 		MESSAGE_END();
 
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Horde has begun!\n"));
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Horde] %d players have entered the arena!\n", clients));
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_HordeBegun");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_PlayersEntered", "[Horde]", UTIL_dtos1(clients));
 	}
 	else
 	{
@@ -990,7 +990,7 @@ void CHalfLifeHorde::FPlayerTookDamage( float flDamage, CBasePlayer *pVictim, CB
 		pPlayerAttacker = (CBasePlayer *)pKiller;
 		if ( pPlayerAttacker != pVictim && pPlayerAttacker->pev->fuser3 && pVictim->pev->fuser3 )
 		{
-			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "Destroy the horde!\nNot your teammate!");
+			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "#CI_DestroyHorde");
 		}
 	}
 }

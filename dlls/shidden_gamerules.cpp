@@ -113,8 +113,8 @@ void CHalfLifeShidden::DetermineWinner( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Numerous victors!");
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Shidden] Round ends with winners!\n");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[Shidden]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Shidden Completed!");
 				if (m_iDealtersRemain == 0 && m_iSmeltersRemain == 0)
@@ -142,8 +142,8 @@ void CHalfLifeShidden::DetermineWinner( void )
 	}
 	else
 	{
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Round is over!\nNo one has won!\n");
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Shidden] Round ends with no winners!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Shidden]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 			WRITE_STRING("Shidden Completed!");
 			WRITE_STRING("");
@@ -454,7 +454,7 @@ void CHalfLifeShidden::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -559,7 +559,7 @@ void CHalfLifeShidden::Think( void )
 			WRITE_STRING( "dealters" );
 		MESSAGE_END();
 
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Shidden] %d players have entered the arena!\n", clients));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_PlayersEntered", "[Shidden]", UTIL_dtos1(clients));
 	}
 	else
 	{
@@ -842,7 +842,7 @@ void CHalfLifeShidden::FPlayerTookDamage( float flDamage, CBasePlayer *pVictim, 
 		pPlayerAttacker = (CBasePlayer *)pKiller;
 		if ( pPlayerAttacker != pVictim && !pPlayerAttacker->pev->fuser4 && !pVictim->pev->fuser4 )
 		{
-			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "Destroy the Shidden!\nNot your teammate!");
+			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "#CI_DestroyShidden");
 		}
 	}
 }
