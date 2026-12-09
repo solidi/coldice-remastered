@@ -206,7 +206,7 @@ CVoteGameplayPanel::CVoteGameplayPanel(int iTrans, int iRemoveMe, int x,int y,in
 
 		// Open up the game Briefing File
 		sprintf(sz, "modes/%s.txt", sGameplayModes[i]);
-		char *cText = "Gamemode description not available.";
+		char *cText = (char *)CHudTextMessage::LookupLine("CI_Vote_NoModeDesc", "Gamemode description not available.");
 		char *pfile = (char *)gEngfuncs.COM_LoadFile( sz, 5, NULL );
 		if (pfile)
 		{
@@ -392,7 +392,9 @@ void CVoteGameplayPanel::Update()
 		m_fAutoCloseTime = 0;
 	}
 
-	pTitleLabel->setText("%s | Your Vote: %s | Time Left: %.1f\n", gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteGameplay"), myVote > 0 ? sGameplayModes[myVote-1] : "None", seconds);
+	char szTimeLeft[16];
+	sprintf( szTimeLeft, "%.1f", seconds );
+	pTitleLabel->setText(CHudTextMessage::LookupLine("CI_VoteHdr", "%s | Your Vote: %s | Time Left: %s"), gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteGameplay"), myVote > 0 ? sGameplayModes[myVote-1] : CHudTextMessage::LookupLine("CI_Vote_None", "None"), szTimeLeft);
 }
 
 //======================================

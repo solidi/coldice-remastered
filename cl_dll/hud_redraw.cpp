@@ -448,7 +448,9 @@ int CHud :: Redraw( float flTime, int intermission )
 			int max = fmin(ScreenWidth / 2, 350), height = 18, w = 0, h = 0;
 			float timeLeft = fmin((m_fPlayerDeadTime - gEngfuncs.GetClientTime()) * 100, max);
 			char message[64];
-			sprintf(message, "Can respawn in %d ...\n",  (int)m_fPlayerDeadTime - (int)gEngfuncs.GetClientTime());
+			char seconds[16];
+			sprintf(seconds, "%d", (int)m_fPlayerDeadTime - (int)gEngfuncs.GetClientTime());
+			safe_sprintf(message, sizeof(message), CHudTextMessage::LookupLine("CI_Hud_Respawn", "Can respawn in %s ..."), seconds);
 			GetConsoleStringSize(message, &w, &h);
 			DrawConsoleString(ScreenWidth / 2 - (w / 2), ScreenHeight - (ScreenHeight * .2) + (height), message);
 			FillRGBA(ScreenWidth / 2 - (max / 2), ScreenHeight - (ScreenHeight * .2), max, height, r, g, b, 20);

@@ -500,6 +500,7 @@ public:
 	static char *BufferedLocaliseTextString( const char *msg );
 	char *LookupString( const char *msg_name, int *msg_dest = NULL );
 	static const char *LookupLine( const char *msg_name, const char *fallback );
+	static const char *LookupText( const char *msg_name, const char *fallback );
 	int MsgFunc_TextMsg(const char *pszName, int iSize, void *pbuf);
 };
 
@@ -854,7 +855,7 @@ private:
 
 typedef struct
 {
-	const char *message;
+	char message[128];
 	float time;
 	int y_pos;
 } protip_s;

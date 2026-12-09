@@ -161,6 +161,31 @@ const char *CHudTextMessage::LookupLine( const char *msg_name, const char *fallb
 	return dst;
 }
 
+// Like LookupLine, but keeps every line ("\r\n" -> "\n", trailing newline removed).
+// Templates may contain %s only; callers format them with string arguments.
+const char *CHudTextMessage::LookupText( const char *msg_name, const char *fallback )
+{
+	static char szTexts[8][256];
+	static int iNext = 0;
+
+	client_textmessage_t *clmsg = TextMessageGet( msg_name );
+	if ( !clmsg || !clmsg->pMessage || !clmsg->pMessage[0] )
+		return fallback;
+
+	char *dst = szTexts[iNext];
+	iNext = ( iNext + 1 ) % 8;
+	int n = 0;
+	for ( const char *src = clmsg->pMessage; *src && n < (int)sizeof( szTexts[0] ) - 1; src++ )
+	{
+		if ( *src != '\r' )
+			dst[n++] = *src;
+	}
+	while ( n > 0 && dst[n - 1] == '\n' )
+		n--;
+	dst[n] = 0;
+	return dst;
+}
+
 // Chat messages arrive as "[HH:MM] <msg>" (UTIL_ClientPrintAll/ClientPrint in dlls/util.cpp).
 // When <msg> is a titles.txt token, copies the timestamp into prefix and returns the token.
 static const char *SplitTimestampPrefix( const char *msg, char *prefix, int prefix_size )

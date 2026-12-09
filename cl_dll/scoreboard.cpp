@@ -125,6 +125,14 @@ static const struct { const char *classname; const char *name; } g_AwardWeaponNa
 	{ "weapon_fists",				"Fists" },
 };
 
+// Award names resolve through titles.txt as CI_Award_<index>; English above is the fallback.
+static const char *GetAwardName( int iAward )
+{
+	char szToken[24];
+	sprintf( szToken, "CI_Award_%d", iAward );
+	return CHudTextMessage::LookupLine( szToken, g_szAwardNames[iAward] );
+}
+
 static void GetAwardWeaponName( int iId, char *szBuffer, int iBufferSize )
 {
 	szBuffer[0] = 0;
@@ -179,13 +187,13 @@ bool CHudScoreboard :: GetAwardsText( char *szBuffer, int iBufferSize )
 	int iFirst = AWARDS_FIRST( m_iAwardsPacked );
 	int iSecond = AWARDS_SECOND( m_iAwardsPacked );
 	if ( iFirst > AWARD_NONE && iFirst < AWARD_COUNT )
-		szParts[iParts++] = g_szAwardNames[iFirst];
+		szParts[iParts++] = GetAwardName( iFirst );
 	if ( iSecond > AWARD_NONE && iSecond < AWARD_COUNT )
-		szParts[iParts++] = g_szAwardNames[iSecond];
+		szParts[iParts++] = GetAwardName( iSecond );
 
 	if ( !iParts )
 	{
-		strncpy( szBuffer, "No awards yet", iBufferSize - 1 );
+		strncpy( szBuffer, CHudTextMessage::LookupLine("CI_Sb_NoAwards", "No awards yet"), iBufferSize - 1 );
 		szBuffer[iBufferSize - 1] = 0;
 		return true;
 	}
@@ -371,43 +379,43 @@ int CHudScoreboard :: Draw( float fTime )
 	ypos += mapnameMargin;
 
 	if ( (!ScoreBased() || IndividualPlayer()) && gHUD.m_Teamplay != GAME_TEAMPLAY )
-		gHUD.DrawHudString( xpos, ypos, NAME_RANGE_MAX + xpos_rel, "Player", r, g, b );
+		gHUD.DrawHudString( xpos, ypos, NAME_RANGE_MAX + xpos_rel, (char *)CHudTextMessage::LookupLine("CI_Sb_Player", "Player"), r, g, b );
 	else
-		gHUD.DrawHudString( xpos, ypos, NAME_RANGE_MAX + xpos_rel, "Teams", r, g, b );
+		gHUD.DrawHudString( xpos, ypos, NAME_RANGE_MAX + xpos_rel, (char *)CHudTextMessage::LookupLine("CI_Sb_Teams", "Teams"), r, g, b );
 
 	if (gHUD.m_Teamplay == GAME_LMS)
-		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, "Lives", r, g, b );
+		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, (char *)CHudTextMessage::LookupLine("CI_Sb_Lives", "Lives"), r, g, b );
 	else if (gHUD.m_Teamplay == GAME_PROPHUNT)
-		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, "Points", r, g, b );
+		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, (char *)CHudTextMessage::LookupLine("CI_Sb_Points", "Points"), r, g, b );
 	else if (gHUD.m_Teamplay == GAME_KTS)
 		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, "", r, g, b );
 	else
-		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, "Frags", r, g, b );
+		gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, (char *)CHudTextMessage::LookupLine("CI_Sb_Frags", "Frags"), r, g, b );
 	
 	if (gHUD.m_Teamplay != GAME_KTS)
 	{
 		gHUD.DrawHudString( DIVIDER_POS + xpos_rel, ypos, ScreenWidth, "/", r, g, b );
-		gHUD.DrawHudString( DEATHS_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "Deaths", r, g, b );
+		gHUD.DrawHudString( DEATHS_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Deaths", "Deaths"), r, g, b );
 	}
 
 	if (ScoreBased())
 	{
 		if (gHUD.m_Teamplay == GAME_GUNGAME)
-			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "Level", r, g, b );
+			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Level", "Level"), r, g, b );
 		else if (gHUD.m_Teamplay == GAME_COLDSKULL)
-			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "Skulls", r, g, b );
+			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Skulls", "Skulls"), r, g, b );
 		else
-			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "Score", r, g, b );
+			gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Score", "Score"), r, g, b );
 	}
 	else if (gHUD.m_Teamplay == GAME_TEAMPLAY)
 	{
-		gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "Assists", r, g, b );
+		gHUD.DrawHudString( SCORE_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Assists", "Assists"), r, g, b );
 	}
-	gHUD.DrawHudString( PING_RANGE_MAX + xpos_rel - 20, ypos, ScreenWidth, "Ping", r, g, b );
+	gHUD.DrawHudString( PING_RANGE_MAX + xpos_rel - 20, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_Ping", "Ping"), r, g, b );
 
 	if ( can_show_packetloss )
 	{
-		gHUD.DrawHudString( PL_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, "pkt loss", r, g, b );
+		gHUD.DrawHudString( PL_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, (char *)CHudTextMessage::LookupLine("CI_Sb_PktLoss", "pkt loss"), r, g, b );
 	}
 
 	list_slot += 1.2;

@@ -535,7 +535,7 @@ const char *GetServerName( void )
 	}
 	else
 	{
-		return "Unknown server name";
+		return CHudTextMessage::LookupLine("CI_UnknownServer", "Unknown server name");
 	}
 }
 

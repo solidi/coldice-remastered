@@ -167,7 +167,7 @@ int CHudBanner::Draw(float fTime)
 	{
 		int subtitleWidth = 0;
 		for (const char *p = m_szSubtitle; *p; p++)
-			subtitleWidth += gHUD.m_scrinfo.charWidths[*p];
+			subtitleWidth += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
 		
 		int subtitleX = (ScreenWidth - subtitleWidth) / 2;
 		int subtitleY = titleY + 24;  // 8 pixels below title

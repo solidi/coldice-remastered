@@ -125,7 +125,7 @@ void CVoteServerOptionsPanel::BuildRows( void )
 
 	if ( !g_bServerOptionsReceived || m_iRowCount == 0 )
 	{
-		Label *pWait = new Label( "Waiting for server-options manifest...",
+		Label *pWait = new Label( CHudTextMessage::LookupLine("CI_Vote_WaitServer", "Waiting for server-options manifest..."),
 			SOMENU_ROW_SPACER_Y, SOMENU_ROW_SPACER_Y );
 		pWait->setParent( m_pScrollPanel->getClient() );
 		pWait->setFont( pSchemes->getFont( hClassWindowText ) );
@@ -355,9 +355,12 @@ void CVoteServerOptionsPanel::Update()
 	}
 
 	char hdr[160];
+	char szItems[16], szTimeLeft[16];
+	sprintf( szItems, "%d", m_iRowCount );
+	sprintf( szTimeLeft, "%.1f", timeLeft );
 	_snprintf( hdr, sizeof(hdr),
-		"Server Options for %s | Items: %d | Time Left: %.1f",
-		g_szServerOptionsVoteModeClient, m_iRowCount, timeLeft );
+		CHudTextMessage::LookupLine( "CI_VoteHdr_Server", "Server Options for %s | Items: %s | Time Left: %s" ),
+		g_szServerOptionsVoteModeClient, szItems, szTimeLeft );
 	hdr[sizeof(hdr) - 1] = 0;
 	m_pTitleLabel->setText( hdr );
 }

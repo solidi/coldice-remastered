@@ -325,7 +325,7 @@ void ScorePanel::Update()
 	}
 	else if (gHUD.m_Teamplay == GAME_TEAMPLAY)
 	{
-		m_HeaderLabels[COLUMN_SCORE].setText("ASSISTS");
+		m_HeaderLabels[COLUMN_SCORE].setText(CHudTextMessage::LookupLine("CI_Sb_AssistsCaps", "ASSISTS"));
 	}
 	else
 		m_HeaderLabels[COLUMN_SCORE].setText("");

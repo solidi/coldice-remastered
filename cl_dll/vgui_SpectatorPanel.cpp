@@ -129,7 +129,7 @@ void SpectatorPanel::Initialize()
 	commands->setPaintBackgroundEnabled(false);
 	commands->setFgColor( 255, 255, 255, 0 );
 	commands->setContentAlignment( vgui::Label::a_east );
-	commands->setText("Switch targets [ +ATTACK ]\nSwitch mode [ +JUMP ]\nView inset [ +USE ]");
+	commands->setText(CHudTextMessage::LookupText("CI_Spec_Commands", "Switch targets [ +ATTACK ]\nSwitch mode [ +JUMP ]\nView inset [ +USE ]"));
 
 	setPaintBackgroundEnabled(false);
 
@@ -287,7 +287,7 @@ void SpectatorPanel::Initialize()
 	UnpackRGB(r, g, b, HudColor());
 
 	// Auto Assign button (top)
-	m_AutoAssignButton = new ColorButton("Auto Join", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_AutoAssignButton = new ColorButton(CHudTextMessage::LookupLine("CI_Spec_AutoJoin", "Auto Join"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_AutoAssignButton->setParent(m_OptionsPanel);
 	m_AutoAssignButton->addActionSignal(new CMenuHandler_StringCommand("auto_join"));
 	m_AutoAssignButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -300,7 +300,7 @@ void SpectatorPanel::Initialize()
 	
 	// Join Blue button
 	btnY += btnHeight + btnSpacing;
-	m_JoinBlueButton = new ColorButton("Join Blue", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_JoinBlueButton = new ColorButton(CHudTextMessage::LookupLine("CI_Spec_JoinBlue", "Join Blue"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_JoinBlueButton->setParent(m_OptionsPanel);
 	m_JoinBlueButton->addActionSignal(new CMenuHandler_StringCommand("join_blue"));
 	m_JoinBlueButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -313,7 +313,7 @@ void SpectatorPanel::Initialize()
 
 	// Join Red button
 	btnY += btnHeight + btnSpacing;
-	m_JoinRedButton = new ColorButton("Join Red", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_JoinRedButton = new ColorButton(CHudTextMessage::LookupLine("CI_Spec_JoinRed", "Join Red"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_JoinRedButton->setParent(m_OptionsPanel);
 	m_JoinRedButton->addActionSignal(new CMenuHandler_StringCommand("join_red"));
 	m_JoinRedButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -326,7 +326,7 @@ void SpectatorPanel::Initialize()
 
 	// Surprise Me button (third)
 	btnY += btnHeight + btnSpacing;
-	m_SurpriseMeButton = new ColorButton("Surprise Me", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_SurpriseMeButton = new ColorButton(CHudTextMessage::LookupLine("CI_Spec_SurpriseMe", "Surprise Me"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_SurpriseMeButton->setParent(m_OptionsPanel);
 	m_SurpriseMeButton->addActionSignal(new CSpectatorHandler_SurpriseMe(this));
 	m_SurpriseMeButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -339,7 +339,7 @@ void SpectatorPanel::Initialize()
 
 	// Spectate button (bottom)
 	btnY += btnHeight + btnSpacing;
-	m_SpectateButton = new ColorButton("Spectate", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_SpectateButton = new ColorButton(CHudTextMessage::LookupLine("CI_Spec_Spectate", "Spectate"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_SpectateButton->setParent(m_OptionsPanel);
 	m_SpectateButton->addActionSignal(new CMenuHandler_StringCommand("spectate"));
 	m_SpectateButton->setBoundKey((char)255);  // Disable key prefix spacing

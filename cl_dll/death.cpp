@@ -258,32 +258,32 @@ int CHudDeathNotice :: Draw( float flTime )
 		switch (m_iKillCount)
 		{
 		case DOUBLE_KILL:
-			size = ConsoleStringLen("Double Kill!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "Double Kill!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Double", "Double Kill!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Double", "Double Kill!"));
 			break;
 		case MULTI_KILL:
-			size = ConsoleStringLen("Multi Kill!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "Multi Kill!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Multi", "Multi Kill!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Multi", "Multi Kill!"));
 			break;
 		case ULTRA_KILL:
-			size = ConsoleStringLen("Ultra Kill!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "Ultra Kill!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Ultra", "Ultra Kill!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Ultra", "Ultra Kill!"));
 			break;
 		case MONSTER_KILL:
-			size = ConsoleStringLen("MONSTER KILL!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "MONSTER KILL!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Monster", "MONSTER KILL!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Monster", "MONSTER KILL!"));
 			break;
 		case LUDICROUS_KILL:
-			size = ConsoleStringLen("LUDICROUS KILL!!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2),(ScreenHeight / 2) + (hard_width / 2), "LUDICROUS KILL!!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Ludicrous", "LUDICROUS KILL!!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2),(ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Ludicrous", "LUDICROUS KILL!!"));
 			break;
 		case HS_KILL:
-			size = ConsoleStringLen("HOLY SHIT!!!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "HOLY SHIT!!!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Holy", "HOLY SHIT!!!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Holy", "HOLY SHIT!!!"));
 			break;
 		case WTF_KILL:
-			size = ConsoleStringLen("WTF!!!!");
-			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), "WTF!!!!");
+			size = ConsoleStringLen(CHudTextMessage::LookupLine("CI_Spree_Wtf", "WTF!!!!"));
+			DrawConsoleString((ScreenWidth / 2) - (size / 2), (ScreenHeight / 2) + (hard_width / 2), CHudTextMessage::LookupLine("CI_Spree_Wtf", "WTF!!!!"));
 			break;
 		}
 

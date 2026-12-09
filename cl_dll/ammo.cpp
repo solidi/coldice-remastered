@@ -574,7 +574,7 @@ int CHudAmmo::MsgFunc_ItemPickup( const char *pszName, int iSize, void *pbuf )
 	if (strncmp(szName, "rune_", 5) != 0 && strncmp(szName, "skull", 4) != 0)
 		gHR.AddToHistory( HISTSLOT_ITEM, szName );
 	else
-		gHUD.m_ProTip.AddMessage(RUNE_TIP, "Drop a rune, press J or bind \"drop_rune\"");
+		gHUD.m_ProTip.AddMessage(RUNE_TIP, "#CI_Tip_RUNE_TIP");
 
 	gHUD.FlashHud();
 
@@ -973,11 +973,11 @@ static void DrawCrosshairAmmoWarning( WEAPON *pw, int minY )
 	if (((int)(gHUD.m_flTime * AMMOWARN_BLINK_RATE)) & 1)
 		return;
 
-	const char *text = "RELOAD";
+	const char *text = CHudTextMessage::LookupLine("CI_Ammo_Reload", "RELOAD");
 	if (warning == AMMOWARN_LOW)
-		text = "LOW AMMO";
+		text = CHudTextMessage::LookupLine("CI_Ammo_Low", "LOW AMMO");
 	else if (warning == AMMOWARN_EMPTY)
-		text = "NO AMMO";
+		text = CHudTextMessage::LookupLine("CI_Ammo_None", "NO AMMO");
 
 	int w = 0, h = 0;
 	GetConsoleStringSize(text, &w, &h);
@@ -1061,37 +1061,37 @@ int CHudAmmo::Draw(float flTime)
 
 		if (MutatorEnabled(MUTATOR_FASTWEAPONS))
 		{
-			GetConsoleStringSize("Fast weapons", &w, &h);
+			GetConsoleStringSize(CHudTextMessage::LookupLine("CI_Hud_FastWeapons", "Fast weapons"), &w, &h);
 			total += h;
-			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, "Fast weapons");
+			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, CHudTextMessage::LookupLine("CI_Hud_FastWeapons", "Fast weapons"));
 		}
 		
 		if (MutatorEnabled(MUTATOR_SLOWWEAPONS))
 		{
-			GetConsoleStringSize("Slow weapons", &w, &h);
+			GetConsoleStringSize(CHudTextMessage::LookupLine("CI_Hud_SlowWeapons", "Slow weapons"), &w, &h);
 			total += h;
-			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, "Slow weapons");
+			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, CHudTextMessage::LookupLine("CI_Hud_SlowWeapons", "Slow weapons"));
 		}
 		
 		if (MutatorEnabled(MUTATOR_DEALTER))
 		{
-			GetConsoleStringSize("Farts!", &w, &h);
+			GetConsoleStringSize(CHudTextMessage::LookupLine("CI_Hud_Farts", "Farts!"), &w, &h);
 			total += h;
-			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, "Farts!");
+			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, CHudTextMessage::LookupLine("CI_Hud_Farts", "Farts!"));
 		}
 		
 		if (MutatorEnabled(MUTATOR_NORELOAD))
 		{
-			GetConsoleStringSize("No reload", &w, &h);
+			GetConsoleStringSize(CHudTextMessage::LookupLine("CI_Hud_NoReload", "No reload"), &w, &h);
 			total += h;
-			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, "No reload");
+			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, CHudTextMessage::LookupLine("CI_Hud_NoReload", "No reload"));
 		}
 		
 		if (MutatorEnabled(MUTATOR_RICOCHET))
 		{
-			GetConsoleStringSize("Ricochet", &w, &h);
+			GetConsoleStringSize(CHudTextMessage::LookupLine("CI_Hud_Ricochet", "Ricochet"), &w, &h);
 			total += h;
-			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, "Ricochet");
+			DrawConsoleString(ScreenWidth / 2 - (w / 2), total, CHudTextMessage::LookupLine("CI_Hud_Ricochet", "Ricochet"));
 		}
 
 		if (total > (ScreenHeight / 2))
