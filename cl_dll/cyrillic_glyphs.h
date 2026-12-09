@@ -1,7 +1,7 @@
 #ifndef CYRILLIC_GLYPHS_H
 #define CYRILLIC_GLYPHS_H
 
-// Glyphs for UTF-8 continuation bytes 0x80-0xBF (Cyrillic А-я), see cyrillic_glyphs.cpp.
+// UTF-8 continuation bytes 0x80-0xBF carry Cyrillic А-я (see cyrillic_glyphs.cpp).
 enum
 {
 	CYRILLIC_GLYPH_FIRST = 0x80,
@@ -10,10 +10,11 @@ enum
 };
 
 #ifdef _WIN32
-// Fills pCells (CYRILLIC_GLYPH_COUNT cells of cellWide x cellTall, 1 = ink) and
-// pWidths (ink width per glyph). cellWide must be larger than cellTall.
-bool RenderCyrillicGlyphs( const char *fontName, int cellTall, int weight, int cellWide,
-	unsigned char *pCells, int *pWidths );
+// Returns a new[] copy of a VGUI1 bitmap font TGA with Cyrillic in cells 0x80-0xBF (styled to
+// match the bitmap's Latin glyphs) and blank UTF-8 lead bytes 0xD0/0xD1, so UTF-8 А-я draws
+// with the engine's own glyph widths.
+bool PatchBitmapFontCyrillic( const unsigned char *pData, int dataLen, const char *fontName, int weight,
+	unsigned char **ppOut, int *pOutLen );
 #endif
 
 #endif // CYRILLIC_GLYPHS_H
