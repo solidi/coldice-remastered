@@ -186,7 +186,7 @@ void CGrenadeLauncher::PrintPrimaryMode( void )
 	if (!m_pPlayer)
 		return;
 
-	ClientPrint( m_pPlayer->pev, HUD_PRINTCENTER, UTIL_VarArgs("Launcher Mode: %s\n", GLauncherPrimaryModeName( m_iPrimaryMode )) );
+	ClientPrint( m_pPlayer->pev, HUD_PRINTCENTER, "#CI_LauncherMode", GLauncherPrimaryModeName( m_iPrimaryMode ) );
 #endif
 }
 

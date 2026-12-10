@@ -499,7 +499,28 @@ public:
 	static char *LocaliseTextString( const char *msg, char *dst_buffer, int buffer_size );
 	static char *BufferedLocaliseTextString( const char *msg );
 	char *LookupString( const char *msg_name, int *msg_dest = NULL );
+	static const char *LookupLine( const char *msg_name, const char *fallback );
+	static const char *LookupText( const char *msg_name, const char *fallback );
+
+	// VGUI1 variants: same text converted with Utf8ToVgui (one byte per Cyrillic letter).
+	static const char *VguiLine( const char *msg_name, const char *fallback );
+	static const char *VguiText( const char *msg_name, const char *fallback );
+	static char *BufferedLocaliseVgui( const char *msg );
+	static char *LocaliseVgui( const char *msg, char *dst_buffer, int buffer_size );
 	int MsgFunc_TextMsg(const char *pszName, int iSize, void *pbuf);
+
+	// The engine center print lays out one glyph per byte, which breaks UTF-8 text.
+	// Center prints with non-ASCII bytes are drawn here instead (UTF-8 aware HUD font).
+	// CHud::Redraw calls DrawCenterPrint outside the HUD visibility gates (hud_draw 0,
+	// HIDEHUD_ALL, No HUD), because the engine's center print ignores them too.
+	int VidInit( void );
+	void Reset( void );
+	void DrawCenterPrint( float flTime );
+	void SetCenterPrint( const char *text );
+
+private:
+	char m_szCenterPrint[256];
+	float m_flCenterPrintEnd;
 };
 
 //
@@ -853,7 +874,7 @@ private:
 
 typedef struct
 {
-	const char *message;
+	char message[256];
 	float time;
 	int y_pos;
 } protip_s;
@@ -978,6 +999,7 @@ public:
 	int m_iFontHeight;
 	int DrawHudNumber(int x, int y, int iFlags, int iNumber, int r, int g, int b );
 	int DrawHudString(int x, int y, int iMaxX, char *szString, int r, int g, int b );
+	int HudStringWidth( const char *szString, int iLength = -1 );
 	int DrawHudStringReverse( int xpos, int ypos, int iMinX, char *szString, int r, int g, int b );
 	int DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int r, int g, int b );
 	int GetNumWidth(int iNumber, int iFlags);

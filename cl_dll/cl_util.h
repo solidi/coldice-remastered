@@ -234,6 +234,9 @@ const char *GetServerName( void );
 const char *GetMapName( void );
 const char *GetGameName( void );
 
+// In place: UTF-8 Cyrillic -> Windows-1251 bytes for VGUI1 (see text_message.cpp).
+char *Utf8ToVgui( char *text );
+
 inline float GetWeaponMultipler()
 {
 	float multipler = 1;

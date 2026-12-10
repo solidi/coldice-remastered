@@ -98,7 +98,7 @@ void CPropDecoy::Spawn( void )
 
 		CBasePlayer *plr = (CBasePlayer *)Instance(pev->owner);
 		plr->m_iPropsDeployed++;
-		ClientPrint(plr->pev, HUD_PRINTCENTER, UTIL_VarArgs("%d decoys are deployed.\n", plr->m_iPropsDeployed));
+		ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_DecoysAreDeployed", UTIL_dtos1(plr->m_iPropsDeployed));
 	}
 
 	//pev->owner = NULL;
@@ -151,19 +151,19 @@ void CPropDecoy::Killed( entvars_t *pevAttacker, int iGib )
 				if (m_hOwner)
 				{
 					CBasePlayer *pOwner = (CBasePlayer *)(CBaseEntity *)m_hOwner;
-					ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, UTIL_VarArgs("+1 point for decoy touch. (%d decoys left)\n", pOwner->m_iPropsDeployed));
+					ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, "#CI_1PointForDecoy", UTIL_dtos1(pOwner->m_iPropsDeployed));
 				}
 			}
 			else
 			{
 				CBasePlayer *pOwner = (CBasePlayer *)(CBaseEntity *)m_hOwner;
-				ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, UTIL_VarArgs("%d decoys are deployed.\n", pOwner->m_iPropsDeployed));
+				ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, "#CI_DecoysAreDeployed", UTIL_dtos1(pOwner->m_iPropsDeployed));
 			}
 		}
 		else if (m_hOwner)
 		{
 			CBasePlayer *pOwner = (CBasePlayer *)(CBaseEntity *)m_hOwner;
-			ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, UTIL_VarArgs("%d decoys are deployed.\n", pOwner->m_iPropsDeployed));
+			ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, "#CI_DecoysAreDeployed", UTIL_dtos1(pOwner->m_iPropsDeployed));
 		}
 	}
 
@@ -220,13 +220,13 @@ void CPropDecoy::PropDecoyTouch( CBaseEntity *pOther )
 			if (m_hOwner)
 			{
 				CBasePlayer *pOwner = (CBasePlayer *)(CBaseEntity *)m_hOwner;
-				ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, UTIL_VarArgs("+1 point for decoy touch. (%d decoys left)\n", pOwner->m_iPropsDeployed));
+				ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, "#CI_1PointForDecoy", UTIL_dtos1(pOwner->m_iPropsDeployed));
 			}
 		}
 		else
 		{
 			CBasePlayer *pOwner = (CBasePlayer *)(CBaseEntity *)m_hOwner;
-			ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, UTIL_VarArgs("%d decoys are deployed.\n", pOwner->m_iPropsDeployed));
+			ClientPrint(m_hOwner->pev, HUD_PRINTCENTER, "#CI_DecoysAreDeployed", UTIL_dtos1(pOwner->m_iPropsDeployed));
 		}
 
 		// Play catch sound
@@ -336,7 +336,7 @@ BOOL CHalfLifePropHunt::TryPropMorphToItem( CBasePlayer *pProp, CBaseEntity *pIt
 
 	EMIT_SOUND( ENT(pProp->pev), CHAN_ITEM, "items/gunpickup4.wav", 0.6, ATTN_NORM );
 	if ( !FBitSet( pProp->pev->flags, FL_FAKECLIENT ) )
-		ClientPrint( pProp->pev, HUD_PRINTCENTER, "Morphed!  Stay near the item to keep it hidden.\n" );
+		ClientPrint( pProp->pev, HUD_PRINTCENTER, "#CI_MorphedStayNearThe" );
 
 	return TRUE;
 }
@@ -478,7 +478,7 @@ void CHalfLifePropHunt::DetermineWinner( void )
 		if (!IsEqual)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s scored the most points!\n", STRING(highballer->pev->netname)));
+				"#CI_ScoredTheMostPoints", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Prophunt Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iPropsRemain ? "Props" : "Hunters"));
@@ -504,8 +504,8 @@ void CHalfLifePropHunt::DetermineWinner( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Numerous victors!");
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[PropHunt] Round ends with winners!\n");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[PropHunt]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Prophunt Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iPropsRemain ? "Props" : "Hunters"));
@@ -519,8 +519,8 @@ void CHalfLifePropHunt::DetermineWinner( void )
 	}
 	else
 	{
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Round is over!\nNo one has won!\n");
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[PropHunt] Round ends with no winners!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[PropHunt]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 			WRITE_STRING("Prophunt Completed!");
 			WRITE_STRING("");
@@ -622,7 +622,7 @@ void CHalfLifePropHunt::Think( void )
 					MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 						WRITE_BYTE(CLIENT_SOUND_EBELL);
 					MESSAGE_END();
-					UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[PropHunt] %s is the last prop standing!\n", STRING(plr->pev->netname)));
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Ph_IsTheLastProp", STRING(plr->pev->netname));
 				}
 				// Periodic grenade resupply every 5 seconds while last prop is alive.
 				if (m_fNextLastPropGrenade < gpGlobals->time)
@@ -857,7 +857,7 @@ void CHalfLifePropHunt::Think( void )
 				{
 					plr->EnableControl(FALSE);
 					UTIL_ScreenFade( plr, Vector(0,0,0), 0.2, m_fUnFreezeHunters - gpGlobals->time, 255, FFADE_OUT | FFADE_MODULATE );
-					ClientPrint(plr->pev, HUD_PRINTCENTER, UTIL_VarArgs("You are frozen... hunt in %.0f seconds\n", (m_fUnFreezeHunters - gpGlobals->time)));
+					ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_YouAreFrozenHunt", UTIL_VarArgs("%.0f", (m_fUnFreezeHunters - gpGlobals->time)));
 				}
 			}
 		}
@@ -878,7 +878,7 @@ void CHalfLifePropHunt::Think( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Hunters are free!");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_HuntersFree");
 
 			// Restore mutators when round begins
 			RestoreMutators();
@@ -911,7 +911,7 @@ void CHalfLifePropHunt::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -936,7 +936,7 @@ void CHalfLifePropHunt::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Prop Hunt\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForPropHunt", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -1014,7 +1014,7 @@ void CHalfLifePropHunt::Think( void )
 			WRITE_STRING( "props" );
 		MESSAGE_END();
 
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[PropHunt] %d players have entered the arena!\n", clients));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_PlayersEntered", "[PropHunt]", UTIL_dtos1(clients));
 
 		flUpdateTime = gpGlobals->time; // force now, so hunter freeze immediately.
 		return;
@@ -1263,7 +1263,7 @@ void CHalfLifePropHunt::FPlayerTookDamage( float flDamage, CBasePlayer *pVictim,
 		pPlayerAttacker = (CBasePlayer *)pKiller;
 		if ( pPlayerAttacker != pVictim && !pPlayerAttacker->pev->fuser4 && !pVictim->pev->fuser4 )
 		{
-			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "Destroy the props!\nNot your teammate!");
+			ClientPrint(pPlayerAttacker->pev, HUD_PRINTCENTER, "#CI_DestroyProps");
 		}
 	}
 }
@@ -1380,7 +1380,7 @@ void CHalfLifePropHunt::MonsterKilled( CBaseMonster *pVictim, entvars_t *pKiller
 				WRITE_BYTE(CLIENT_SOUND_NOPE);
 			MESSAGE_END();
 		}
-		ClientPrint(plr->pev, HUD_PRINTCENTER, "Decoy destroyed! -1 point :(\n");
+		ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_DecoyDestroyed1Point");
 
 		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 			WRITE_BYTE( ENTINDEX(plr->edict()) );

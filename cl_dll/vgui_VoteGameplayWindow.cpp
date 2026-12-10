@@ -64,7 +64,7 @@ CVoteGameplayPanel::CVoteGameplayPanel(int iTrans, int iRemoveMe, int x,int y,in
 	pSchemes->getBgColor( hTitleScheme, r, g, b, a );
 	pTitleLabel->setBgColor( r, g, b, a );
 	pTitleLabel->setContentAlignment( vgui::Label::a_west );
-	pTitleLabel->setText(gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteGameplay"));
+	pTitleLabel->setText(CHudTextMessage::BufferedLocaliseVgui("#Title_VoteGameplay"));
 
 	// Create the Scroll panel
 	m_pScrollPanel = new CTFScrollPanel( GAMEMENU_WINDOW_X, GAMEMENU_WINDOW_Y, GAMEMENU_WINDOW_SIZE_X, GAMEMENU_WINDOW_SIZE_Y );
@@ -122,7 +122,7 @@ CVoteGameplayPanel::CVoteGameplayPanel(int iTrans, int iRemoveMe, int x,int y,in
 	
 		// gameplay button
 		sprintf(sz, "%s", sGameplayModes[i]);
-		char* localName = CHudTextMessage::BufferedLocaliseTextString( sz );
+		char* localName = CHudTextMessage::BufferedLocaliseVgui( sz );
 		sprintf(sz, "%s", localName );
 		m_pButtons[i] = new ColorButton( sz, iXPos, iYPos, GAMEMENU_BUTTON_SIZE_X, GAMEMENU_BUTTON_SIZE_Y, false, true);
 		m_pButtonBorders[i] = new LineBorder( Color(r, g, b, a) );
@@ -158,7 +158,7 @@ CVoteGameplayPanel::CVoteGameplayPanel(int iTrans, int iRemoveMe, int x,int y,in
 
 		// Create the Gameplay Name Label
 		sprintf(sz, "#%s", sGameplayModes[i]);
-		localName = CHudTextMessage::BufferedLocaliseTextString( sz );
+		localName = CHudTextMessage::BufferedLocaliseVgui( sz );
 		pNameLabel[i] = new Label( "", textOffs, GAMEMENU_WINDOW_NAME_Y );
 		pNameLabel[i]->setFont( pSchemes->getFont(hTitleScheme) ); 
 		pNameLabel[i]->setParent( m_pGameInfoPanel[i] );
@@ -206,11 +206,11 @@ CVoteGameplayPanel::CVoteGameplayPanel(int iTrans, int iRemoveMe, int x,int y,in
 
 		// Open up the game Briefing File
 		sprintf(sz, "modes/%s.txt", sGameplayModes[i]);
-		char *cText = "Gamemode description not available.";
+		char *cText = (char *)CHudTextMessage::VguiLine("CI_Vote_NoModeDesc", "Gamemode description not available.");
 		char *pfile = (char *)gEngfuncs.COM_LoadFile( sz, 5, NULL );
 		if (pfile)
 		{
-			cText = pfile;
+			cText = Utf8ToVgui( pfile );
 		}
 		
 		// Create the Text info window
@@ -307,7 +307,7 @@ void CVoteGameplayPanel::Update()
 			// Update button text (without vote count)
 			char sz[256];
 			sprintf(sz, "#%s", sGameplayModes[i]);
-			char* localName = CHudTextMessage::BufferedLocaliseTextString( sz );
+			char* localName = CHudTextMessage::BufferedLocaliseVgui( sz );
 			sprintf(sz, " %s", localName);
 			m_pButtons[i]->setText(sz);
 			
@@ -392,7 +392,9 @@ void CVoteGameplayPanel::Update()
 		m_fAutoCloseTime = 0;
 	}
 
-	pTitleLabel->setText("%s | Your Vote: %s | Time Left: %.1f\n", gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteGameplay"), myVote > 0 ? sGameplayModes[myVote-1] : "None", seconds);
+	char szTimeLeft[16];
+	sprintf( szTimeLeft, "%.1f", seconds );
+	pTitleLabel->setText(CHudTextMessage::VguiLine("CI_VoteHdr", "%s | Your Vote: %s | Time Left: %s"), CHudTextMessage::BufferedLocaliseVgui("#Title_VoteGameplay"), myVote > 0 ? sGameplayModes[myVote-1] : CHudTextMessage::VguiLine("CI_Vote_None", "None"), szTimeLeft);
 }
 
 //======================================

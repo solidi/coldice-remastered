@@ -149,7 +149,7 @@ void CColdSpot::ColdSpotThink( void )
 			// Block scoring if something other than the player stopped the trace
 			if ( tr.flFraction < 1.0f && tr.pHit != ent->edict() )
 			{
-				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "To score, see the cold spot center!\n");
+				ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_SpotCenter");
 				continue; // Something is blocking the view, skip this player
 			}
 
@@ -194,7 +194,7 @@ void CColdSpot::ColdSpotThink( void )
 
 		if ( bContested )
 		{
-			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "Spot contested. Hold it alone to score!\n");
+			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_SpotContested");
 		}
 	}
 
@@ -255,8 +255,8 @@ void CColdSpot::ColdSpotThink( void )
 		}
 
 		// Broadcast scoring message to everyone
-		const char *teamName = (scoringTeam == TEAM_RED) ? "Red" : "Blue";
-		UTIL_ClientPrintAll( HUD_PRINTCENTER, UTIL_VarArgs("%s Team Scored %d Point%s!\n", teamName, score, score == 1 ? "" : "s") );
+		UTIL_ClientPrintAll( HUD_PRINTCENTER, score == 1 ? "#CI_SpotScored1" : "#CI_SpotScored",
+			(scoringTeam == TEAM_RED) ? "#CI_Team_Red" : "#CI_Team_Blue", UTIL_dtos1(score) );
 	}
 
 	((CHalfLifeColdSpot *)g_pGameRules)->UpdateHud();
@@ -486,7 +486,7 @@ void CHalfLifeColdSpot::Think( void )
 		MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 			WRITE_BYTE(CLIENT_SOUND_EBELL);
 		MESSAGE_END();
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[ColdSpot] The cold spot has moved!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SpotMoved");
 
 		if (!m_fColdSpotTime)
 			m_fSpawnColdSpot = 0;

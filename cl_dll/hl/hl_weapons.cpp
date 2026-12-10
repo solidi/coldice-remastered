@@ -1163,22 +1163,22 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 	{
 		case WEAPON_CROWBAR:
 			pWeapon = &g_Crowbar;
-			ProTip(THROW_TIP, "Use secondary attack to throw the crowbar");
+			ProTip(THROW_TIP, "#CI_Tip_THROW_TIP");
 			break;
 		
 		case WEAPON_KNIFE:
 			pWeapon = &g_Knife;
-			ProTip(KNIFE_TIP, "Use RELOAD button to knife snipe");
+			ProTip(KNIFE_TIP, "#CI_Tip_KNIFE_TIP");
 			break;
 
 		case WEAPON_GLOCK:
 			pWeapon = &g_Glock;
-			ProTip(SILENCER_TIP, "Use secondary attack to attach a silencer");
+			ProTip(SILENCER_TIP, "#CI_Tip_SILENCER_TIP");
 			break;
 		
 		case WEAPON_PYTHON:
 			pWeapon = &g_Python;
-			ProTip(IRONSIGHTS_TIP, "Use ironsights, press I or bind \"+ironsight\"");
+			ProTip(IRONSIGHTS_TIP, "#CI_Tip_IRONSIGHTS_TIP");
 			break;
 			
 		case WEAPON_MP5:
@@ -1195,54 +1195,54 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_RPG:
 			pWeapon = &g_Rpg;
-			ProTip(RPG_TIP, "Toggle the laser on/off with the RELOAD button");
+			ProTip(RPG_TIP, "#CI_Tip_RPG_TIP");
 			break;
 
 		case WEAPON_GAUSS:
 			pWeapon = &g_Gauss;
-			ProTip(GAUSS_TIP, "Hold RELOAD to fire a disarming EMP blast");
+			ProTip(GAUSS_TIP, "#CI_Tip_GAUSS_TIP");
 			break;
 
 		case WEAPON_EGON:
 			pWeapon = &g_Egon;
-			ProTip(EGON_TIP, "Hold RELOAD to fire a nova bomb");
+			ProTip(EGON_TIP, "#CI_Tip_EGON_TIP");
 			break;
 
 		case WEAPON_HORNETGUN:
 			pWeapon = &g_HGun;
-			ProTip(HGUN_TIP, "Hold RELOAD to regenerate hornets faster");
+			ProTip(HGUN_TIP, "#CI_Tip_HGUN_TIP");
 			break;
 
 		case WEAPON_HANDGRENADE:
 			pWeapon = &g_HandGren;
-			ProTip(GRENADE_TIP, "Use offhand grenades, press Q or bind \"impulse 209\"");
-			ProTip(FREEZE_TIP, "Use RELOAD button to throw a freeze grenade");
-			ProTip(PROP_TIP, "You're a prop. ATTACK - models / RELOAD - decoy / Q - grenade");
+			ProTip(GRENADE_TIP, "#CI_Tip_GRENADE_TIP");
+			ProTip(FREEZE_TIP, "#CI_Tip_FREEZE_TIP");
+			ProTip(PROP_TIP, "#CI_Tip_PROP_TIP");
 			break;
 
 		case WEAPON_SATCHEL:
 			pWeapon = &g_Satchel;
-			ProTip(PROX_TIP, "Use RELOAD button to place proxmines");
+			ProTip(PROX_TIP, "#CI_Tip_PROX_TIP");
 			break;
 
 		case WEAPON_TRIPMINE:
 			pWeapon = &g_Tripmine;
-			ProTip(PROX_TIP, "Use RELOAD button to place proxmines");
+			ProTip(PROX_TIP, "#CI_Tip_PROX_TIP");
 			break;
 
 		case WEAPON_SNARK:
 			pWeapon = &g_Snark;
-			ProTip(SNARK_TIP, "Use secondary attack to throw all snarks");
+			ProTip(SNARK_TIP, "#CI_Tip_SNARK_TIP");
 			break;
 
 		case WEAPON_VEST:
 			pWeapon = &g_Vest;
-			ProTip(VEST_TIP, "RELOAD enables proximity mode; ATTACK2 cancels");
+			ProTip(VEST_TIP, "#CI_Tip_VEST_TIP");
 			break;
 
 		case WEAPON_CHUMTOAD:
 			pWeapon = &g_Chumtoad;
-			ProTip(CHUMTOAD_TIP, "Use RELOAD button to detonate your thrown chumtoads");
+			ProTip(CHUMTOAD_TIP, "#CI_Tip_CHUMTOAD_TIP");
 			break;
 
 		case WEAPON_SNIPER_RIFLE:
@@ -1251,17 +1251,17 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_RAILGUN:
 			pWeapon = &g_Railgun;
-			ProTip(RAIL_TIP, "Hold RELOAD to fire an explosive nova rail attack");
+			ProTip(RAIL_TIP, "#CI_Tip_RAIL_TIP");
 			break;
 
 		case WEAPON_DUAL_RAILGUN:
 			pWeapon = &g_DualRailgun;
-			ProTip(RAIL_TIP, "Hold RELOAD to fire an explosive nova rail attack");
+			ProTip(RAIL_TIP, "#CI_Tip_RAIL_TIP");
 			break;
 
 		case WEAPON_CANNON:
 			pWeapon = &g_Cannon;
-			ProTip(CANNON_TIP, "Use RELOAD to blast a close-range shockwave");
+			ProTip(CANNON_TIP, "#CI_Tip_CANNON_TIP");
 			break;
 
 		case WEAPON_MAG60:
@@ -1270,7 +1270,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_CHAINGUN:
 			pWeapon = &g_Chaingun;
-			ProTip(CHAINGUN_TIP, "Hold RELOAD to pre-spin for better accuracy");
+			ProTip(CHAINGUN_TIP, "#CI_Tip_CHAINGUN_TIP");
 			break;
 
 		case WEAPON_GLAUNCHER:
@@ -1287,22 +1287,22 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_FISTS:
 			pWeapon = &g_Fists;
-			ProTip(FIST_TIP, "Perform a hurricane kick with RELOAD");
+			ProTip(FIST_TIP, "#CI_Tip_FIST_TIP");
 			break;
 
 		case WEAPON_WRENCH:
 			pWeapon = &g_Wrench;
-			ProTip(WRENCH_TIP, "Taunt your enemy, press 8 or bind \"taunt\"");
+			ProTip(WRENCH_TIP, "#CI_Tip_WRENCH_TIP");
 			break;
 
 		case WEAPON_SNOWBALL:
 			pWeapon = &g_Snowball;
-			ProTip(SNOWBALL_TIP, "Use RELOAD to make a new snowball");
+			ProTip(SNOWBALL_TIP, "#CI_Tip_SNOWBALL_TIP");
 			break;
 
 		case WEAPON_CHAINSAW:
 			pWeapon = &g_Chainsaw;
-			ProTip(CHAINSAW_TIP, "Hold secondary attack to climb up walls");
+			ProTip(CHAINSAW_TIP, "#CI_Tip_CHAINSAW_TIP");
 			break;
 
 		case WEAPON_12GAUGE:
@@ -1311,7 +1311,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_NUKE:
 			pWeapon = &g_Nuke;
-			ProTip(NUKE_TIP, "Use RELOAD button to place a nuclear proximity mine");
+			ProTip(NUKE_TIP, "#CI_Tip_NUKE_TIP");
 			break;
 
 		case WEAPON_DEAGLE:
@@ -1324,7 +1324,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_DUAL_RPG:
 			pWeapon = &g_DualRpg;
-			ProTip(DUAL_TIP, "Swap single and dual, press N or bind \"impulse 205\"");
+			ProTip(DUAL_TIP, "#CI_Tip_DUAL_TIP");
 			break;
 
 		case WEAPON_DUAL_MAG60:
@@ -1345,32 +1345,32 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_FREEZEGUN:
 			pWeapon = &g_FreezeGun;
-			ProTip(LASER_TIP, "Use ATTACK2 to blow up ice plasma");
+			ProTip(LASER_TIP, "#CI_Tip_LASER_TIP");
 			break;
 
 		case WEAPON_ROCKETCROWBAR:
 			pWeapon = &g_RocketCrowbar;
-			ProTip(ROCKETCROWBAR_TIP, "Use RELOAD button to detonate your drunk rockets");
+			ProTip(ROCKETCROWBAR_TIP, "#CI_Tip_ROCKETCROWBAR_TIP");
 			break;
 
 		case WEAPON_GRAVITYGUN:
 			pWeapon = &g_GravityGun;
-			ProTip(FORCEGRAB_TIP, "Use forcegrab, press G or bind \"impulse 215\"");
+			ProTip(FORCEGRAB_TIP, "#CI_Tip_FORCEGRAB_TIP");
 			break;
 
 		case WEAPON_FLAMETHROWER:
 			pWeapon = &g_FlameThrower;
-			ProTip(FLAMETHROWER_TIP, "Use secondary attack to throw fireballs");
+			ProTip(FLAMETHROWER_TIP, "#CI_Tip_FLAMETHROWER_TIP");
 			break;
 
 		case WEAPON_DUAL_FLAMETHROWER:
 			pWeapon = &g_DualFlameThrower;
-			ProTip(DUAL_FLAMETHROWER_TIP, "Use RELOAD to throw napalm pools");
+			ProTip(DUAL_FLAMETHROWER_TIP, "#CI_Tip_DUAL_FLAMETHROWER_TIP");
 			break;
 
 		case WEAPON_ASHPOD:
 			pWeapon = &g_Ashpod;
-			ProTip(ASHPOD_TIP, "Use RELOAD to clear portals");
+			ProTip(ASHPOD_TIP, "#CI_Tip_ASHPOD_TIP");
 			break;
 
 		case WEAPON_SAWEDOFF:
@@ -1383,22 +1383,22 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		case WEAPON_DUAL_CHAINGUN:
 			pWeapon = &g_DualChaingun;
-			ProTip(CHAINGUN_TIP, "Hold RELOAD to pre-spin for better accuracy");
+			ProTip(CHAINGUN_TIP, "#CI_Tip_CHAINGUN_TIP");
 			break;
 
 		case WEAPON_DUAL_HORNETGUN:
 			pWeapon = &g_DualHornetgun;
-			ProTip(HGUN_TIP, "Hold RELOAD to regenerate hornets faster");
+			ProTip(HGUN_TIP, "#CI_Tip_HGUN_TIP");
 			break;
 
 		case WEAPON_FINGERGUN:
 			pWeapon = &g_Fingergun;
-			ProTip(FEIGN_TIP, "Feign your death, press 7 or bind \"feign\"");
+			ProTip(FEIGN_TIP, "#CI_Tip_FEIGN_TIP");
 			break;
 
 		case WEAPON_ZAPGUN:
 			pWeapon = &g_Zapgun;
-			ProTip(ZAPGUN_TIP, "Use RELOAD button to fire a stun laser");
+			ProTip(ZAPGUN_TIP, "#CI_Tip_ZAPGUN_TIP");
 			break;
 
 		case WEAPON_DUAL_GLOCK:

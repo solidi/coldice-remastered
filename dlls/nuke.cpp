@@ -591,7 +591,7 @@ void CNuke::Shart()
 		WRITE_BYTE( 20 ); // count
 		WRITE_COORD( 8 ); // speed
 	MESSAGE_END();
-	ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "Nuke does nothing on this server!");
+	ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, "#CI_NukeDoesNothingOn");
 	SendWeaponAnim( NUKE_FIRE2 );
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;

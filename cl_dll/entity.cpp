@@ -614,12 +614,12 @@ void CL_DLLEXPORT HUD_TempEntUpdate (
 			else if ((player->curstate.eflags & EFLAG_SLIDE))
 			{
 				LoadTempViewModel("models/v_dual_leg.mdl", 1);
-				gHUD.m_ProTip.AddMessage(DROP_TIP, "Drop a explosive weapon, press O or bind \"impulse 216\"");
+				gHUD.m_ProTip.AddMessage(DROP_TIP, "#CI_Tip_DROP_TIP");
 			}
 			else if ((player->curstate.eflags & EFLAG_PLAYERKICK))
 			{
 				LoadTempViewModel("models/v_leg.mdl", 2);
-				gHUD.m_ProTip.AddMessage(KICK_TIP, "Kicks knock weapons out of hands");
+				gHUD.m_ProTip.AddMessage(KICK_TIP, "#CI_Tip_KICK_TIP");
 			}
 			else if ((player->curstate.eflags & EFLAG_TAUNT))
 			{

@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2002, Valve LLC, All rights reserved. ============
+//========= Copyright ï¿½ 1996-2002, Valve LLC, All rights reserved. ============
 //
 // Purpose: 
 //
@@ -252,11 +252,11 @@ public:
 			{
 				if ( ServersIsQuerying() )
 				{
-					m_pLabel->setText( "Waiting for servers to respond..." );
+					m_pLabel->setText( CHudTextMessage::VguiLine("CI_Sv_Waiting", "Waiting for servers to respond...") );
 				}
 				else
 				{
-					m_pLabel->setText( "Press 'Refresh' to search for servers..." );
+					m_pLabel->setText( CHudTextMessage::VguiLine("CI_Sv_PressRefresh", "Press 'Refresh' to search for servers...") );
 				}
 			}
 			else
@@ -518,13 +518,13 @@ ServerBrowser::ServerBrowser(int x,int y,int wide,int tall) : CTransparentPanel(
 
 	int btnx = 10;
 
-	_connectButton = new CommandButton( "Connect", btnx, by, bw, bh );
+	_connectButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Connect", "Connect"), btnx, by, bw, bh );
 	_connectButton->setParent( this );
 	_connectButton->addActionSignal( new ConnectHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 
 	btnx += bw;
 
-	_refreshButton = new CommandButton( "Refresh", btnx, by, bw, bh );
+	_refreshButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Refresh", "Refresh"), btnx, by, bw, bh );
 	_refreshButton->setParent( this );
 	_refreshButton->addActionSignal( new RefreshHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 
@@ -538,27 +538,27 @@ ServerBrowser::ServerBrowser(int x,int y,int wide,int tall) : CTransparentPanel(
 
 	btnx += bw;
 
-	_stopButton = new CommandButton( "Stop", btnx, by, bw, bh );
+	_stopButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Stop", "Stop"), btnx, by, bw, bh );
 	_stopButton->setParent( this );
 	_stopButton->addActionSignal( new StopHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 
 	/*
 	btnx += bw;
 
-	_pingButton = new CommandButton( "Test", btnx, by, bw, bh );
+	_pingButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Test", "Test"), btnx, by, bw, bh );
 	_pingButton->setParent( this );
 	_pingButton->addActionSignal( new PingHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 	
 	btnx += bw;
 
-	_sortButton = new CommandButton( "Sort", btnx, by, bw, bh );
+	_sortButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Sort", "Sort"), btnx, by, bw, bh );
 	_sortButton->setParent( this );
 	_sortButton->addActionSignal( new SortHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 	*/
 
 	btnx += bw;
 
-	_cancelButton = new CommandButton( "Close", btnx, by, bw, bh );
+	_cancelButton = new CommandButton( CHudTextMessage::VguiLine("CI_Sv_Close", "Close"), btnx, by, bw, bh );
 	_cancelButton->setParent( this );
 	_cancelButton->addActionSignal( new CancelHandler(  (ServerBrowserTablePanel * )_tablePanel ) );
 

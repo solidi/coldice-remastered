@@ -390,7 +390,7 @@ void CKtsSnowball::BreakScrum( CBasePlayer **ppCrowd, int iCrowd )
 	for (int i = 0; i < iCrowd; i++)
 	{
 		if (!FBitSet(ppCrowd[i]->pev->flags, FL_FAKECLIENT))
-			ClientPrint(ppCrowd[i]->pev, HUD_PRINTCENTER, "Scrum! Ball popped loose\n");
+			ClientPrint(ppCrowd[i]->pev, HUD_PRINTCENTER, "#CI_ScrumBallPoppedLoose");
 	}
 }
 
@@ -1034,7 +1034,7 @@ void CKtsSnowball::ResetToMidpoint( void )
 	// that is already idling at the midpoint (e.g. just spawned, no one nearby).
 	if (distToSpawn > 128.0f)
 	{
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "Ball reset to mid field!\n");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_BallResetToMid");
 
 		MESSAGE_BEGIN( MSG_ALL, gmsgPlayClientSound );
 			WRITE_BYTE(CLIENT_SOUND_AIRHORN);

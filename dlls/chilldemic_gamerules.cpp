@@ -89,7 +89,7 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 		if (!IsEqual)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Chilldemic Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Skeletons"));
@@ -115,8 +115,8 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 				}
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Numerous victors!");
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Demic] Round ends with winners!\n");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[Demic]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Chilldemic Completed!");
 				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Skeletons"));
@@ -130,8 +130,8 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 	}
 	else
 	{
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Round is over!\nNo one has won!\n");
-		UTIL_ClientPrintAll(HUD_PRINTTALK, "[Demic] Round ends with no winners!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Demic]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 			WRITE_STRING("Chilldemic Completed!");
 			WRITE_STRING("");
@@ -380,8 +380,8 @@ void CHalfLifeChilldemic::Think( void )
 			//everyone died.
 			if ( survivors_left <= 0 && skeletons_left <= 0 )
 			{
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, "Everyone has been killed!\n");
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[Demic] No winners in this round!\n");
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_EveryoneKilled");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Demic]");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Everyone died!");
 					WRITE_STRING("");
@@ -436,7 +436,7 @@ void CHalfLifeChilldemic::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -461,7 +461,7 @@ void CHalfLifeChilldemic::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Chilldemic\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForChilldemic", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -521,7 +521,7 @@ void CHalfLifeChilldemic::Think( void )
 		ALERT(at_console, "clients set to %d, virus set to index=%d\n", clients, skeleton);
 #endif
 		plr->pev->fuser4 = TEAM_SKELETONS;
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Demic] %s is patient zero!\n", STRING(plr->pev->netname)));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Demic_IsPatientZero", STRING(plr->pev->netname));
 
 		g_GameInProgress = TRUE;
 		
@@ -542,7 +542,7 @@ void CHalfLifeChilldemic::Think( void )
 			WRITE_STRING( "skeletons" );
 		MESSAGE_END();
 
-		UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Demic] %d players have entered the arena!\n", clients));
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_PlayersEntered", "[Demic]", UTIL_dtos1(clients));
 	}
 	else
 	{
@@ -804,8 +804,7 @@ void CHalfLifeChilldemic::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller
 		if (survivors_left >= 1)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-			UTIL_VarArgs("[Demic] %s has been infected! %d Survivors remain!\n",
-			STRING(pVictim->pev->netname), survivors_left));
+			"#CI_Demic_HasBeenInfectedSurvivors", STRING(pVictim->pev->netname), UTIL_dtos1(survivors_left));
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_MASSACRE);
@@ -813,7 +812,7 @@ void CHalfLifeChilldemic::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller
 		}
 		else if (survivors_left == 0)
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Demic] Survivors defeated!\n"));
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Demic_SurvivorsDefeated");
 		}
 
 		pVictim->pev->fuser4 = RADAR_VIRUS;

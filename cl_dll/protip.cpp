@@ -77,7 +77,12 @@ void CHudProTip::AddMessage(int id, const char *message)
 
 	int y = (int)START_POSITION;
 
-	protip_s tip = {message, time, y};
+	// "#CI_Tip_*" tokens resolve through titles.txt; the queue keeps its own copy.
+	protip_s tip;
+	const char *text = ( message[0] == '#' ) ? CHudTextMessage::LookupText( message + 1, message ) : message;
+	safe_strcpy( tip.message, text, sizeof( tip.message ) );
+	tip.time = time;
+	tip.y_pos = y;
 	m_MessageQueue[insert] = tip;
 	//gEngfuncs.Con_DPrintf("added message=%s, index=%d, time=%.2f, y_pos=%d!\n",
 	//	m_MessageQueue[insert].message, insert, m_MessageQueue[insert].time, m_MessageQueue[insert].y_pos);
@@ -133,10 +138,8 @@ int CHudProTip::Draw(float flTime)
 			int iconWidth = rect->right - rect->left;
 			int gap = 8; // Gap between icon and text
 			
-			// Calculate text width using HUD font character widths
-			int textWidth = 0;
-			for (const char *p = m_MessageQueue[i].message; *p; p++)
-				textWidth += gHUD.m_scrinfo.charWidths[*p];
+			// Calculate text width as the HUD font draws it
+			int textWidth = gHUD.HudStringWidth(m_MessageQueue[i].message);
 			
 			int totalWidth = iconWidth + gap + textWidth;
 			

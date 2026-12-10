@@ -23,6 +23,8 @@
 
 #include <string.h>
 
+#include "cyrillic_glyphs.h"
+
 
 cvar_t *g_CV_BitmapFonts;
 
@@ -31,6 +33,7 @@ void Scheme_Init()
 {
 	g_CV_BitmapFonts = gEngfuncs.pfnRegisterVariable("bitmapfonts", "1", 0);
 }
+
 
 
 
@@ -413,6 +416,19 @@ buildDefaultFont:
 				if(!pFontData)
 					gEngfuncs.Con_Printf("Missing bitmap font: %s\n", fontFilename);
 			}
+
+#ifdef _WIN32
+			// Cyrillic glyphs in the Windows-1251 cells; VGUI1 text is converted with Utf8ToVgui
+			// because the engine lays out VGUI1 text one glyph per byte.
+			unsigned char *pPatched = NULL;
+			int patchedLength = 0;
+			if ( pFontData && PatchBitmapFontCyrillic( pFontData, fontFileLength, m_pSchemeList[i].fontName,
+					m_pSchemeList[i].fontWeight, &pPatched, &patchedLength ) )
+			{
+				pFontData = pPatched;
+				fontFileLength = patchedLength;
+			}
+#endif
 
 			m_pSchemeList[i].font = new vgui::Font(
 				m_pSchemeList[i].fontName, 

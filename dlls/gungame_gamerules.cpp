@@ -149,7 +149,7 @@ void CHalfLifeGunGame::ProcessPendingLevelUps( void )
 				WRITE_BYTE(CLIENT_SOUND_LEVEL_UP);
 			MESSAGE_END();
 		}
-		ClientPrint(plr->pev, HUD_PRINTCENTER, UTIL_VarArgs("You Have Leveled Up!\n"));
+		ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_LeveledUp");
 	}
 }
 
@@ -346,7 +346,7 @@ void CHalfLifeGunGame::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 					WRITE_SHORT( pVictim->m_iRoundWins + 1 );
 					WRITE_SHORT( 0 );
 				MESSAGE_END();
-				ClientPrint(pVictim->pev, HUD_PRINTTALK, "[GunGame] Your level was lost by suicide!\n");
+				ClientPrint(pVictim->pev, HUD_PRINTTALK, "#CI_Gg_YourLevelWasLost");
 
 				m_fRefreshStats = gpGlobals->time + 0.5;
 			}
@@ -370,8 +370,7 @@ void CHalfLifeGunGame::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 						WRITE_SHORT( 0 );
 					MESSAGE_END();
 					ClientPrint(pVictim->pev, HUD_PRINTTALK,
-						UTIL_VarArgs("[GunGame] Your level was stolen by %s!\n",
-						STRING(plr->pev->netname)));
+						"#CI_Gg_YourLevelWasStolen", STRING(plr->pev->netname));
 				}
 
 				roundWins = plr->m_iRoundWins;
@@ -380,7 +379,7 @@ void CHalfLifeGunGame::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 				{
 					plr->m_iRoundWins = roundWins + 1;
 					plr->pev->frags = ((roundWins + 2) * (int)ggfrags.value);
-					ClientPrint(plr->pev, HUD_PRINTTALK, UTIL_VarArgs("[GunGame] Your level was increased by a steal!\n"));
+					ClientPrint(plr->pev, HUD_PRINTTALK, "#CI_Gg_YourLevelWasIncreased");
 
 					MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 						WRITE_BYTE( ENTINDEX(plr->edict()) );
@@ -501,8 +500,7 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 				int voiceId = 0;
 
 				ClientPrint(pAttacker->pev, HUD_PRINTTALK,
-					UTIL_VarArgs("[GunGame] You increased your level to %d (obtained %s)!\n",
-					newLevel+1, g_WeaponId[newLevel]));
+					"#CI_Gg_YouIncreasedYourLevel", UTIL_dtos1(newLevel+1), g_WeaponId[newLevel]);
 
 				// Set highest game level
 				if (m_iTopLevel < newLevel) {
@@ -541,7 +539,7 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 						pAttacker->m_iRoundWins++;
 						pAttacker->Celebrate();
 
-						UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("%s has won GunGame!\n", STRING(pAttacker->pev->netname)));
+						UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_GunGameWon", STRING(pAttacker->pev->netname));
 
 						for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 						{
@@ -586,8 +584,7 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 			{
 				if (currentLevel < MAXLEVEL)
 					ClientPrint(pAttacker->pev, HUD_PRINTTALK,
-						UTIL_VarArgs("[GunGame] You need %d frags to reach level %s!\n",
-						((currentLevel+1) * (int)ggfrags.value) - ((int)pAttacker->pev->frags+1), g_WeaponId[currentLevel+1]));
+						"#CI_Gg_YouNeedFragsTo", UTIL_dtos1(((currentLevel+1) * (int)ggfrags.value) - ((int)pAttacker->pev->frags+1)), g_WeaponId[currentLevel+1]);
 			}
 		}
 	}
@@ -640,10 +637,9 @@ void CHalfLifeGunGame::PlayerSpawn( CBasePlayer *pPlayer )
 		pPlayer->GiveNamedItem(STRING(ALLOC_STRING(weapon)));
 
 	if (currentLevel < MAXLEVEL)
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, UTIL_VarArgs("[GunGame] You need %d frags to reach level %s.\n",
-			((currentLevel+1) * (int)ggfrags.value) - ((int)pPlayer->pev->frags), g_WeaponId[currentLevel+1]));
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Gg_YouNeedFragsTo2", UTIL_dtos1(((currentLevel+1) * (int)ggfrags.value) - ((int)pPlayer->pev->frags)), g_WeaponId[currentLevel+1]);
 	else
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[GunGame] You have reached the final weapon.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Gg_YouHaveReachedThe");
 
 	g_pGameRules->SpawnMutators(pPlayer);
 }

@@ -24,6 +24,7 @@
 #include "cl_util.h"
 #include <string.h>
 #include <stdio.h>
+#include <ctype.h>
 #include "parsemsg.h"
 
 #include "vgui_TeamFortressViewport.h"
@@ -34,12 +35,88 @@ int CHudTextMessage::Init(void)
 {
 	HOOK_MESSAGE( TextMsg );
 
+	m_iFlags |= HUD_ACTIVE | HUD_INTERMISSION;
+
 	gHUD.AddHudElem( this );
 
 	Reset();
 
 	return 1;
 };
+
+int CHudTextMessage::VidInit( void )
+{
+	Reset();
+	return 1;
+}
+
+void CHudTextMessage::Reset( void )
+{
+	m_szCenterPrint[0] = 0;
+	m_flCenterPrintEnd = 0;
+}
+
+static bool HasNonAscii( const char *text )
+{
+	for ( const unsigned char *p = (const unsigned char *)text; *p; p++ )
+	{
+		if ( *p >= 0x80 )
+			return true;
+	}
+	return false;
+}
+
+void CHudTextMessage::SetCenterPrint( const char *text )
+{
+	if ( !text || !text[0] || !HasNonAscii( text ) )
+	{
+		// ASCII keeps the engine's center print; it also clears ours.
+		m_szCenterPrint[0] = 0;
+		m_flCenterPrintEnd = 0;
+		CenterPrint( text ? text : "" );
+		return;
+	}
+
+	safe_strcpy( m_szCenterPrint, text, sizeof( m_szCenterPrint ) );
+	float hold = gEngfuncs.pfnGetCvarFloat( "scr_centertime" );
+	m_flCenterPrintEnd = gHUD.m_flTime + ( hold > 0 ? hold : 2.0f );
+	CenterPrint( "" );
+}
+
+void CHudTextMessage::DrawCenterPrint( float flTime )
+{
+	if ( !m_szCenterPrint[0] )
+		return;
+
+	if ( flTime >= m_flCenterPrintEnd || flTime < m_flCenterPrintEnd - 30.0f )
+	{
+		Reset();
+		return;
+	}
+
+	int r, g, b;
+	UnpackRGB( r, g, b, HudColor() );
+	float left = m_flCenterPrintEnd - flTime;
+	if ( left < 0.5f )
+		ScaleColors( r, g, b, (int)( 255 * ( left / 0.5f ) ) );
+
+	int lineHeight = gHUD.m_iFontHeight > 0 ? gHUD.m_iFontHeight : 16;
+	int y = (int)( ScreenHeight * 0.35f );
+	char line[256];
+	for ( const char *p = m_szCenterPrint; *p; )
+	{
+		int n = 0;
+		for ( ; *p && *p != '\n' && n < (int)sizeof( line ) - 1; p++ )
+			line[n++] = *p;
+		line[n] = 0;
+		if ( *p == '\n' )
+			p++;
+
+		if ( n )
+			gHUD.DrawHudString( ( ScreenWidth - gHUD.HudStringWidth( line ) ) / 2, y, ScreenWidth, line, r, g, b );
+		y += lineHeight;
+	}
+}
 
 // Searches through the string for any msg names (indicated by a '#')
 // any found are looked up in titles.txt and the new message substituted
@@ -135,13 +212,163 @@ void StripEndNewlineFromString( char *str )
 		str[s] = 0;
 }
 
-// converts all '\r' characters to '\n', so that the engine can deal with the properly
-// returns a pointer to str
-char* ConvertCRtoNL( char *str )
+// Looks up a titles.txt entry (name without '#') as a single line for labels.
+// Returns fallback when the entry is missing, e.g. an older titles.txt.
+const char *CHudTextMessage::LookupLine( const char *msg_name, const char *fallback )
 {
-	for ( char *ch = str; *ch != 0; ch++ )
-		if ( *ch == '\r' )
-			*ch = '\n';
+	static char szLines[4][256];
+	static int iNext = 0;
+
+	client_textmessage_t *clmsg = TextMessageGet( msg_name );
+	if ( !clmsg || !clmsg->pMessage || !clmsg->pMessage[0] )
+		return fallback;
+
+	char *dst = szLines[iNext];
+	iNext = ( iNext + 1 ) % 4;
+	safe_strcpy( dst, clmsg->pMessage, sizeof( szLines[0] ) );
+	for ( char *ch = dst; *ch; ch++ )
+	{
+		if ( *ch == '\r' || *ch == '\n' )
+		{
+			*ch = 0;
+			break;
+		}
+	}
+	return dst;
+}
+
+// Like LookupLine, but keeps every line ("\r\n" -> "\n", trailing newline removed).
+// Templates may contain %s only; callers format them with string arguments.
+const char *CHudTextMessage::LookupText( const char *msg_name, const char *fallback )
+{
+	static char szTexts[8][256];
+	static int iNext = 0;
+
+	client_textmessage_t *clmsg = TextMessageGet( msg_name );
+	if ( !clmsg || !clmsg->pMessage || !clmsg->pMessage[0] )
+		return fallback;
+
+	char *dst = szTexts[iNext];
+	iNext = ( iNext + 1 ) % 8;
+	int n = 0;
+	for ( const char *src = clmsg->pMessage; *src && n < (int)sizeof( szTexts[0] ) - 1; src++ )
+	{
+		if ( *src != '\r' )
+			dst[n++] = *src;
+	}
+	while ( n > 0 && dst[n - 1] == '\n' )
+		n--;
+	dst[n] = 0;
+	return dst;
+}
+
+// VGUI1 lays out and draws text one glyph per byte with engine-side widths, so a
+// two-byte UTF-8 letter leaves a letter-wide gap. VGUI1 text is therefore converted
+// to Windows-1251 (А-я = 0xC0-0xFF, Ё = 0xA8, ё = 0xB8); the VGUI1 bitmap fonts carry
+// Cyrillic in those cells (cyrillic_glyphs.cpp). The HUD, chat and console keep UTF-8.
+// Other multi-byte UTF-8 characters become '?'; bytes that are not valid UTF-8 are kept.
+char *Utf8ToVgui( char *text )
+{
+	if ( !text )
+		return text;
+
+	unsigned char *src = (unsigned char *)text, *dst = (unsigned char *)text;
+	while ( *src )
+	{
+		unsigned char c = src[0], c1 = src[1];
+		if ( c == 0xD0 && c1 >= 0x90 && c1 <= 0xBF ) { *dst++ = (unsigned char)( 0xC0 + c1 - 0x90 ); src += 2; }
+		else if ( c == 0xD1 && c1 >= 0x80 && c1 <= 0x8F ) { *dst++ = (unsigned char)( 0xF0 + c1 - 0x80 ); src += 2; }
+		else if ( c == 0xD0 && c1 == 0x81 ) { *dst++ = 0xA8; src += 2; }
+		else if ( c == 0xD1 && c1 == 0x91 ) { *dst++ = 0xB8; src += 2; }
+		else if ( c >= 0xC2 && c <= 0xF4 && ( c1 & 0xC0 ) == 0x80 )
+		{
+			int len = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2, i = 1;
+			while ( i < len && ( src[i] & 0xC0 ) == 0x80 )
+				i++;
+			if ( i == len ) { *dst++ = '?'; src += len; }
+			else *dst++ = *src++;
+		}
+		else
+			*dst++ = *src++;
+	}
+	*dst = 0;
+	return text;
+}
+
+static const char *CopyForVgui( const char *text )
+{
+	static char szVgui[8][256];
+	static int iNext = 0;
+
+	char *dst = szVgui[iNext];
+	iNext = ( iNext + 1 ) % 8;
+	safe_strcpy( dst, text ? text : "", sizeof( szVgui[0] ) );
+	return Utf8ToVgui( dst );
+}
+
+const char *CHudTextMessage::VguiLine( const char *msg_name, const char *fallback )
+{
+	return CopyForVgui( LookupLine( msg_name, fallback ) );
+}
+
+const char *CHudTextMessage::VguiText( const char *msg_name, const char *fallback )
+{
+	return CopyForVgui( LookupText( msg_name, fallback ) );
+}
+
+char *CHudTextMessage::BufferedLocaliseVgui( const char *msg )
+{
+	return Utf8ToVgui( BufferedLocaliseTextString( msg ) );
+}
+
+char *CHudTextMessage::LocaliseVgui( const char *msg, char *dst_buffer, int buffer_size )
+{
+	return Utf8ToVgui( LocaliseTextString( msg, dst_buffer, buffer_size ) );
+}
+
+// Chat messages arrive as "[HH:MM] <msg>" (UTIL_ClientPrintAll/ClientPrint in dlls/util.cpp).
+// When <msg> is a titles.txt token, copies the timestamp into prefix and returns the token.
+static const char *SplitTimestampPrefix( const char *msg, char *prefix, int prefix_size )
+{
+	prefix[0] = 0;
+	if ( !msg || strlen( msg ) < 9 || prefix_size < 9 )
+		return msg;
+
+	const unsigned char *m = (const unsigned char *)msg;
+	if ( m[0] == '[' && isdigit( m[1] ) && isdigit( m[2] ) && m[3] == ':' &&
+		isdigit( m[4] ) && isdigit( m[5] ) && m[6] == ']' && m[7] == ' ' && m[8] == '#' )
+	{
+		memcpy( prefix, msg, 8 );
+		prefix[8] = 0;
+		return msg + 8;
+	}
+	return msg;
+}
+
+// titles.txt entries keep their file line endings ("\r\n" in CRLF files, the last '\n' is cut by the engine).
+// Collapses "\r\n" to '\n', turns any remaining '\r' into '\n', and optionally guarantees a trailing '\n'.
+static char *NormalizeNewlines( char *str, int buffer_size, bool ensure_trailing )
+{
+	char *dst = str;
+	for ( char *src = str; *src; src++ )
+	{
+		if ( *src == '\r' )
+		{
+			if ( src[1] == '\n' )
+				continue;
+			*dst++ = '\n';
+		}
+		else
+			*dst++ = *src;
+	}
+	*dst = 0;
+
+	int len = dst - str;
+	if ( ensure_trailing && len > 0 && str[len - 1] != '\n' && len + 1 < buffer_size )
+	{
+		str[len] = '\n';
+		str[len + 1] = 0;
+	}
 	return str;
 }
 
@@ -163,10 +390,13 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 	int msg_dest = READ_BYTE();
 
-#define MSG_BUF_SIZE 128
+#define MSG_BUF_SIZE 256
 	static char szBuf[6][MSG_BUF_SIZE];
-	char *msg_text = LookupString( READ_STRING(), &msg_dest );
-	msg_text = safe_strcpy( szBuf[0], msg_text , MSG_BUF_SIZE);
+	char szPrefix[16];
+	const char *msg_body = SplitTimestampPrefix( READ_STRING(), szPrefix, sizeof( szPrefix ) );
+	char *msg_text = LookupString( msg_body, &msg_dest );
+	safe_sprintf( szBuf[0], MSG_BUF_SIZE, "%s%s", szPrefix, msg_text );
+	msg_text = szBuf[0];
 
 	// keep reading strings and using C format strings for subsituting the strings into the localised text string
 	char *sstr1 = LookupString( READ_STRING() );
@@ -190,23 +420,23 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	{
 	case HUD_PRINTCENTER:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		CenterPrint( ConvertCRtoNL( psz ) );
+		SetCenterPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, false ) );
 		break;
 
 	case HUD_PRINTNOTIFY:
 		psz[0] = 1;  // mark this message to go into the notify buffer
-		safe_sprintf( psz+1, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+		safe_sprintf( psz+1, MSG_BUF_SIZE - 1, msg_text, sstr1, sstr2, sstr3, sstr4 );
+		ConsolePrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ) );
 		break;
 
 	case HUD_PRINTTALK:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		gHUD.m_SayText.SayTextPrint( ConvertCRtoNL( psz ), 128 );
+		gHUD.m_SayText.SayTextPrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ), MSG_BUF_SIZE );
 		break;
 
 	case HUD_PRINTCONSOLE:
 		safe_sprintf( psz, MSG_BUF_SIZE, msg_text, sstr1, sstr2, sstr3, sstr4 );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+		ConsolePrint( NormalizeNewlines( psz, MSG_BUF_SIZE, true ) );
 		break;
 	}
 

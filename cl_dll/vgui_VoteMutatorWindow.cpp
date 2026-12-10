@@ -456,10 +456,12 @@ void CVoteMutatorPanel::Update()
 	else if ( myVote > 0 && myVote <= MAX_MUTATORS_CL )
 		myVoteName = sMutators[myVote - 1].name;
 
-	pTitleLabel->setText("%s for %s | Your Vote: %s | Time Left: %.1f\n",
-		gHUD.m_TextMessage.BufferedLocaliseTextString("#Title_VoteMutator"),
+	char szTimeLeft[16];
+	sprintf( szTimeLeft, "%.1f", seconds );
+	pTitleLabel->setText(CHudTextMessage::VguiLine("CI_VoteHdr_For", "%s for %s | Your Vote: %s | Time Left: %s"),
+		CHudTextMessage::BufferedLocaliseVgui("#Title_VoteMutator"),
 		g_szMutatorVoteModeClient,
-		myVoteName, seconds);
+		myVoteName, szTimeLeft);
 }
 
 //======================================

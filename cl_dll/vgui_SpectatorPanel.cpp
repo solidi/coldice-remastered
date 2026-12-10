@@ -113,7 +113,7 @@ void SpectatorPanel::Initialize()
 	m_TopLeftTitle->setPaintBackgroundEnabled(false);
 	m_TopLeftTitle->setFgColor( 255, 255, 255, 0 );
 	m_TopLeftTitle->setContentAlignment( vgui::Label::a_northwest );
-	m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseTextString( "#You_Dead" ));
+	m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseVgui( "#You_Dead" ));
 
 	m_TopLeftSummary = new Label( "", 10, 0, wide, PANEL_HEIGHT - 10 );
 	m_TopLeftSummary->setParent(m_TopBorder);
@@ -121,7 +121,7 @@ void SpectatorPanel::Initialize()
 	m_TopLeftSummary->setPaintBackgroundEnabled(false);
 	m_TopLeftSummary->setFgColor( 255, 255, 255, 0 );
 	m_TopLeftSummary->setContentAlignment( vgui::Label::a_southwest );
-	m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseTextString( "#Next_Round" ));
+	m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseVgui( "#Next_Round" ));
 
 	Label *commands = new Label( "", 0, 0, wide - 10, PANEL_HEIGHT );
 	commands->setParent(m_TopBorder);
@@ -129,7 +129,7 @@ void SpectatorPanel::Initialize()
 	commands->setPaintBackgroundEnabled(false);
 	commands->setFgColor( 255, 255, 255, 0 );
 	commands->setContentAlignment( vgui::Label::a_east );
-	commands->setText("Switch targets [ +ATTACK ]\nSwitch mode [ +JUMP ]\nView inset [ +USE ]");
+	commands->setText(CHudTextMessage::VguiText("CI_Spec_Commands", "Switch targets [ +ATTACK ]\nSwitch mode [ +JUMP ]\nView inset [ +USE ]"));
 
 	setPaintBackgroundEnabled(false);
 
@@ -174,8 +174,8 @@ void SpectatorPanel::Initialize()
 	
 	
 	// Initialize command buttons.
-//	m_OptionButton = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
-	m_OptionButton = new DropDownButton( CHudTextMessage::BufferedLocaliseTextString( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
+//	m_OptionButton = new ColorButton( CHudTextMessage::BufferedLocaliseVgui( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
+	m_OptionButton = new DropDownButton( CHudTextMessage::BufferedLocaliseVgui( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
 	m_OptionButton->setContentAlignment( vgui::Label::a_center );
 	m_OptionButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
 	m_OptionButton->addActionSignal( new CSpectatorHandler_Command(this,SPECTATOR_PANEL_CMD_OPTIONS) );
@@ -184,7 +184,7 @@ void SpectatorPanel::Initialize()
 	m_OptionButton->setUnArmedColor ( 143, 143, 54, 0 );
 	m_OptionButton->setArmedColor ( 194, 202, 54, 0 );
 
-	m_CamButton = new DropDownButton( CHudTextMessage::BufferedLocaliseTextString( "#CAM_OPTIONS" ),  ScreenWidth - ( XRES ( CAMOPTIONS_BUTTON_X ) + 15 ), YRES(6), XRES ( CAMOPTIONS_BUTTON_X ), YRES(20), false, false );
+	m_CamButton = new DropDownButton( CHudTextMessage::BufferedLocaliseVgui( "#CAM_OPTIONS" ),  ScreenWidth - ( XRES ( CAMOPTIONS_BUTTON_X ) + 15 ), YRES(6), XRES ( CAMOPTIONS_BUTTON_X ), YRES(20), false, false );
 	m_CamButton->setContentAlignment( vgui::Label::a_center );
 	m_CamButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
 	m_CamButton->addActionSignal( new CSpectatorHandler_Command( this, SPECTATOR_PANEL_CMD_CAMERA ) );
@@ -287,7 +287,7 @@ void SpectatorPanel::Initialize()
 	UnpackRGB(r, g, b, HudColor());
 
 	// Auto Assign button (top)
-	m_AutoAssignButton = new ColorButton("Auto Join", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_AutoAssignButton = new ColorButton(CHudTextMessage::VguiLine("CI_Spec_AutoJoin", "Auto Join"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_AutoAssignButton->setParent(m_OptionsPanel);
 	m_AutoAssignButton->addActionSignal(new CMenuHandler_StringCommand("auto_join"));
 	m_AutoAssignButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -300,7 +300,7 @@ void SpectatorPanel::Initialize()
 	
 	// Join Blue button
 	btnY += btnHeight + btnSpacing;
-	m_JoinBlueButton = new ColorButton("Join Blue", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_JoinBlueButton = new ColorButton(CHudTextMessage::VguiLine("CI_Spec_JoinBlue", "Join Blue"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_JoinBlueButton->setParent(m_OptionsPanel);
 	m_JoinBlueButton->addActionSignal(new CMenuHandler_StringCommand("join_blue"));
 	m_JoinBlueButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -313,7 +313,7 @@ void SpectatorPanel::Initialize()
 
 	// Join Red button
 	btnY += btnHeight + btnSpacing;
-	m_JoinRedButton = new ColorButton("Join Red", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_JoinRedButton = new ColorButton(CHudTextMessage::VguiLine("CI_Spec_JoinRed", "Join Red"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_JoinRedButton->setParent(m_OptionsPanel);
 	m_JoinRedButton->addActionSignal(new CMenuHandler_StringCommand("join_red"));
 	m_JoinRedButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -326,7 +326,7 @@ void SpectatorPanel::Initialize()
 
 	// Surprise Me button (third)
 	btnY += btnHeight + btnSpacing;
-	m_SurpriseMeButton = new ColorButton("Surprise Me", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_SurpriseMeButton = new ColorButton(CHudTextMessage::VguiLine("CI_Spec_SurpriseMe", "Surprise Me"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_SurpriseMeButton->setParent(m_OptionsPanel);
 	m_SurpriseMeButton->addActionSignal(new CSpectatorHandler_SurpriseMe(this));
 	m_SurpriseMeButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -339,7 +339,7 @@ void SpectatorPanel::Initialize()
 
 	// Spectate button (bottom)
 	btnY += btnHeight + btnSpacing;
-	m_SpectateButton = new ColorButton("Spectate", btnX, btnY, btnWidth, btnHeight, false, false);
+	m_SpectateButton = new ColorButton(CHudTextMessage::VguiLine("CI_Spec_Spectate", "Spectate"), btnX, btnY, btnWidth, btnHeight, false, false);
 	m_SpectateButton->setParent(m_OptionsPanel);
 	m_SpectateButton->addActionSignal(new CMenuHandler_StringCommand("spectate"));
 	m_SpectateButton->setBoundKey((char)255);  // Disable key prefix spacing
@@ -388,7 +388,7 @@ void SpectatorPanel::ShowMenu(bool isVisible)
 		{
 			char string[ 64 ];
 
-			_snprintf( string, sizeof( string ) - 1, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
+			_snprintf( string, sizeof( string ) - 1, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseVgui( "#Spec_Duck" ) );
 			string[ sizeof( string ) - 1 ] = '\0';
 
 			// gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( string ) + 1, string );
@@ -415,8 +415,8 @@ void SpectatorPanel::ShowOptions(bool isVisible)
 		return;
 	}
 
-	m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseTextString( "#Select_Mode" ));
-	m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseTextString( "#Choose_Option" ));
+	m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseVgui( "#Select_Mode" ));
+	m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseVgui( "#Choose_Option" ));
 
 	// Show/hide buttons based on menu mode 
 	int menuMode = g_iUser3;
@@ -600,7 +600,7 @@ void SpectatorPanel::EnableInsetView(bool isEnabled)
 
 	Update();
 
-	m_CamButton->setText( CHudTextMessage::BufferedLocaliseTextString( GetSpectatorLabel( g_iUser1 ) ) );
+	m_CamButton->setText( CHudTextMessage::BufferedLocaliseVgui( GetSpectatorLabel( g_iUser1 ) ) );
 }
 
 
@@ -681,21 +681,21 @@ void SpectatorPanel::Update()
 			gHUD.m_Teamplay == GAME_PROPHUNT ||
 			gHUD.m_Teamplay == GAME_SHIDDEN)
 		{
-			m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseTextString( "#You_Dead" ));
-			m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseTextString( "#Next_Round" ));
+			m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseVgui( "#You_Dead" ));
+			m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseVgui( "#Next_Round" ));
 		}
 		else
 		{
-			m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseTextString( "#You_Spec" ));
-			m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseTextString( "#Spec_Menu" ));
+			m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseVgui( "#You_Spec" ));
+			m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseVgui( "#Spec_Menu" ));
 		}
 	}
 	else
 	{
 		char title[80];
 		sprintf( title, "#%s", sGameplayModes[gHUD.m_Teamplay] );
-		m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseTextString(title));
-		m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseTextString( "#Choose_Option" ));
+		m_TopLeftTitle->setText(CHudTextMessage::BufferedLocaliseVgui(title));
+		m_TopLeftSummary->setText(CHudTextMessage::BufferedLocaliseVgui( "#Choose_Option" ));
 	}
 
 	for ( j= 0; j < TEAM_NUMBER; j++ )

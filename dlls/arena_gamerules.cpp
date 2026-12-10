@@ -192,7 +192,7 @@ void CHalfLifeArena::Think( void )
 			if (p1Disconnected && p2Disconnected)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTCENTER,
-					UTIL_VarArgs("No victors, starting another round.\n"));
+					"#CI_NoVictorsStartingAnother");
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 					WRITE_BYTE(CLIENT_SOUND_HULIMATING_DEAFEAT);
 				MESSAGE_END();
@@ -202,8 +202,8 @@ void CHalfLifeArena::Think( void )
 				if ( p1Disconnected && !p2Disconnected && pPlayer2 )
 				{
 					UTIL_ClientPrintAll(HUD_PRINTCENTER,
-						UTIL_VarArgs("%s is the victor!\n",
-						STRING(pPlayer2->pev->netname)));
+						"#CI_Victor",
+						STRING(pPlayer2->pev->netname));
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 						WRITE_STRING("1 vs. 1");
 						WRITE_STRING("");
@@ -221,8 +221,8 @@ void CHalfLifeArena::Think( void )
 				else if ( p2Disconnected && !p1Disconnected && pPlayer1 )
 				{
 					UTIL_ClientPrintAll(HUD_PRINTCENTER,
-						UTIL_VarArgs("%s is the victor!\n",
-						STRING(pPlayer1->pev->netname)));
+						"#CI_Victor",
+						STRING(pPlayer1->pev->netname));
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 						WRITE_STRING("1 vs. 1");
 						WRITE_STRING("");
@@ -319,7 +319,7 @@ void CHalfLifeArena::Think( void )
 						WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(plr->pev->netname)));
 					MESSAGE_END();
 
-					UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("%s is the victor!\n", STRING(plr->pev->netname)));
+					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victor", STRING(plr->pev->netname));
 					DisplayWinnersGoods( plr );
 					SendScoreInfo( plr );
 					MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -399,7 +399,7 @@ void CHalfLifeArena::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -424,7 +424,7 @@ void CHalfLifeArena::Think( void )
 			}
 			SuckAllToSpectator(); // in case players join during a countdown.
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Arena battle\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForArenaBattle", UTIL_dtos1(m_iCountDown));
 			m_iCountDown--;
 			flUpdateTime = gpGlobals->time + 1.0;
 			return;
@@ -776,7 +776,7 @@ BOOL CHalfLifeArena::HasGameTimerExpired( void )
 			DisplayWinnersGoods( highballer );
 			SendScoreInfo( highballer );
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Time is Up: %s is the Victor!\n", STRING(highballer->pev->netname)));
+				"#CI_TimeVictor", STRING(highballer->pev->netname));
 
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Time is up!");
@@ -796,8 +796,8 @@ BOOL CHalfLifeArena::HasGameTimerExpired( void )
 		}
 		else
 		{
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, "Time is Up: Match ends in a draw!\n" );
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[1v1] No winners in this round!\n");
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DrawTime" );
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[1v1]");
 
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 				WRITE_STRING("Time is up!");

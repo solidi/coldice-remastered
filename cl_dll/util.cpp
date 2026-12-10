@@ -535,7 +535,7 @@ const char *GetServerName( void )
 	}
 	else
 	{
-		return "Unknown server name";
+		return CHudTextMessage::LookupLine("CI_UnknownServer", "Unknown server name");
 	}
 }
 
@@ -578,42 +578,42 @@ const char *GetGameName( void )
 	switch (gHUD.m_Teamplay)
 	{
 		case GAME_ARENA:
-			return "1 vs. 1";
+			return CHudTextMessage::LookupLine("CI_Mode_Arena", "1 vs. 1");
 		case GAME_LMS:
-			return "Battle Royale";
+			return CHudTextMessage::LookupLine("CI_Mode_Lms", "Battle Royale");
 		case GAME_BUSTERS:
-			return "Busters";
-		case GAME_CHILLDEMIC:	
-			return "Chilldemic";
+			return CHudTextMessage::LookupLine("CI_Mode_Busters", "Busters");
+		case GAME_CHILLDEMIC:
+			return CHudTextMessage::LookupLine("CI_Mode_Chilldemic", "Chilldemic");
 		case GAME_COLDSKULL:
-			return "Coldskull";
+			return CHudTextMessage::LookupLine("CI_Mode_Coldskull", "Coldskull");
 		case GAME_COLDSPOT:
-			return "Coldspot";
+			return CHudTextMessage::LookupLine("CI_Mode_Coldspot", "Coldspot");
 		case GAME_CTC:
-			return "Capture the Chumtoad";
+			return CHudTextMessage::LookupLine("CI_Mode_Ctc", "Capture the Chumtoad");
 		case GAME_CTF:
-			return "Capture the Flag";
+			return CHudTextMessage::LookupLine("CI_Mode_Ctf", "Capture the Flag");
 		case GAME_GUNGAME:
-			return "Gun Game";
+			return CHudTextMessage::LookupLine("CI_Mode_Gungame", "Gun Game");
 		case GAME_HORDE:
-			return "Horde";
+			return CHudTextMessage::LookupLine("CI_Mode_Horde", "Horde");
 		case GAME_INSTAGIB:
-			return "Instagib";
+			return CHudTextMessage::LookupLine("CI_Mode_Instagib", "Instagib");
 		case GAME_ICEMAN:
-			return "Santas vs. Jesus";
+			return CHudTextMessage::LookupLine("CI_Mode_Jvs", "Santas vs. Jesus");
 		case GAME_KTS:
-			return "Kick the Snowball";
+			return CHudTextMessage::LookupLine("CI_Mode_Kts", "Kick the Snowball");
 		case GAME_LOOT:
-			return "Loot";
+			return CHudTextMessage::LookupLine("CI_Mode_Loot", "Loot");
 		case GAME_PROPHUNT:
-			return "Prop Hunt";
+			return CHudTextMessage::LookupLine("CI_Mode_Prophunt", "Prop Hunt");
 		case GAME_SHIDDEN:
-			return "Stealth Hidden";
+			return CHudTextMessage::LookupLine("CI_Mode_Shidden", "Stealth Hidden");
 		case GAME_SNOWBALL:
-			return "Snowball Fight";
+			return CHudTextMessage::LookupLine("CI_Mode_Snowball", "Snowball Fight");
 		case GAME_TEAMPLAY:
-			return "Team Deathmatch";
+			return CHudTextMessage::LookupLine("CI_Mode_Teamplay", "Team Deathmatch");
 		default:
-			return "Free for All";
+			return CHudTextMessage::LookupLine("CI_Mode_Ffa", "Free for All");
 	}
 }

@@ -137,7 +137,7 @@ void CSafeSpot::SafeSpotThink( void )
 			{
 				entvars_t *pevWorld = VARS( INDEXENT(0) );
 				plr->TakeDamage( pevWorld, plr->pev, 2, DMG_SHOCK );
-				ClientPrint(plr->pev, HUD_PRINTCENTER, "Taking damage - find the green zone!");
+				ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_GreenZone");
 
 				// Visible blood puff at chest height so the hit reads in
 				// third-person — DMG_SHOCK alone produces no particles.
@@ -370,7 +370,7 @@ void CHalfLifeLastManStanding::Think( void )
 				MESSAGE_END();
 			}
 
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[Royale] The safe spot has appeared!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SafeAppeared");
 			m_fSpawnSafeSpot = 0;
 		}
 	}
@@ -398,7 +398,7 @@ void CHalfLifeLastManStanding::Think( void )
 				MESSAGE_BEGIN(MSG_ALL, gmsgSafeSpot);
 					WRITE_BYTE(pSafeSpot->pev->body);
 				MESSAGE_END();
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[Royale] The safe spot has shrunk!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_SafeShrunk");
 			}
 				
 			m_fNextShrinkTime = gpGlobals->time + ((roundtimelimit.value * 60) / 15);
@@ -545,8 +545,8 @@ void CHalfLifeLastManStanding::Think( void )
 				if (redTeam == 0 && blueTeam == 0)
 				{
 					// Both teams wiped out on the same tick — draw
-					UTIL_ClientPrintAll(HUD_PRINTCENTER, "Both teams eliminated - Draw!\n");
-					UTIL_ClientPrintAll(HUD_PRINTTALK, "[Royale] No winners in this round!\n");
+					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BothEliminated");
+					UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Royale]");
 					MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 						WRITE_BYTE(CLIENT_SOUND_HULIMATING_DEAFEAT);
 					MESSAGE_END();
@@ -558,10 +558,10 @@ void CHalfLifeLastManStanding::Think( void )
 					if (blueTeam == 0)
 					{
 						type = TEAM_RED;
-						UTIL_ClientPrintAll(HUD_PRINTCENTER, "Red team wins!\n");
+						UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_RedWins");
 					}
 					else
-						UTIL_ClientPrintAll(HUD_PRINTCENTER, "Blue team wins!\n");
+						UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BlueWins");
 
 					for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 					{
@@ -585,7 +585,7 @@ void CHalfLifeLastManStanding::Think( void )
 			{
 				if ( clients_alive == 1 )
 				{
-					UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("%s\nis standing!\n", client_name ));
+					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Standing", client_name);
 
 					CBasePlayer *pl = (CBasePlayer *)UTIL_PlayerByIndex( client_index );
 					if ( pl )
@@ -601,7 +601,7 @@ void CHalfLifeLastManStanding::Think( void )
 				}	
 				else
 				{
-					UTIL_ClientPrintAll(HUD_PRINTCENTER, "No player is standing!\n");
+					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoneStanding");
 				}
 			}
 
@@ -642,7 +642,7 @@ void CHalfLifeLastManStanding::Think( void )
 		{
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0;
-			UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Battle will begin in %.0f\n", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
+			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_BattleBegins", UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time));
 			return;
 		}
 
@@ -654,7 +654,7 @@ void CHalfLifeLastManStanding::Think( void )
 				MESSAGE_END();
 			}
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
-				UTIL_VarArgs("Prepare for Battle Royale\n\n%i...\n", m_iCountDown));
+				"#CI_PrepareForBattleRoyale", UTIL_dtos1(m_iCountDown));
 			SuckAllToSpectator(); // in case players join during a countdown.
 			m_iCountDown--;
 			flUpdateTime = gpGlobals->time + 1.0;
@@ -701,7 +701,7 @@ void CHalfLifeLastManStanding::Think( void )
 			MESSAGE_END();
 		}
 
-		UTIL_ClientPrintAll(HUD_PRINTCENTER, "Battle Royale has begun!\n");
+		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_RoyaleBegun");
 	}
 	else
 	{
@@ -750,7 +750,7 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			if ( redLives > blueLives )
 			{
 				winningTeam = TEAM_RED;
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, "Time is Up: Red team wins!\n");
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_TimeRedWins");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");
 					WRITE_STRING("");
@@ -761,7 +761,7 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			else if ( blueLives > redLives )
 			{
 				winningTeam = TEAM_BLUE;
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, "Time is Up: Blue team wins!\n");
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_TimeBlueWins");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");
 					WRITE_STRING("");
@@ -771,8 +771,8 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			}
 			else
 			{
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, "Time is Up: Match ends in a draw!\n");
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[Royale] No winners in this round!\n");
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DrawTime");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Royale]");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");
 					WRITE_STRING("");
@@ -835,7 +835,7 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			{
 				DisplayWinnersGoods( highballer );
 				UTIL_ClientPrintAll(HUD_PRINTCENTER,
-					UTIL_VarArgs("Time is Up: %s is the Victor!\n", STRING(highballer->pev->netname)));
+					"#CI_TimeVictor", STRING(highballer->pev->netname));
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");
@@ -850,8 +850,8 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 			}
 			else
 			{
-				UTIL_ClientPrintAll(HUD_PRINTCENTER, "Time is Up: Match ends in a draw!\n" );
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[Royale] No winners in this round!\n");
+				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DrawTime" );
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Royale]");
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
 					WRITE_STRING("Time is up!");
@@ -939,7 +939,7 @@ void CHalfLifeLastManStanding::PlayerKilled( CBasePlayer *pVictim, entvars_t *pK
 
 		if ( !pVictim->pev->frags )
 		{
-			UTIL_ClientPrintAll(HUD_PRINTTALK, UTIL_VarArgs("[Royale] %s has been eliminated from the round!\n", STRING(pVictim->pev->netname)));
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Eliminated", STRING(pVictim->pev->netname));
 			if (!FBitSet(pVictim->pev->flags, FL_FAKECLIENT))
 			{
 				MESSAGE_BEGIN( MSG_ONE_UNRELIABLE, gmsgPlayClientSound, NULL, pVictim->edict() );

@@ -225,7 +225,7 @@ static void SetVoteModeLabel( char *dst, int modeIndex )
 		char key[64];
 		_snprintf( key, sizeof( key ), "#%s", token );
 		key[ sizeof( key ) - 1 ] = 0;
-		const char *localized = CHudTextMessage::BufferedLocaliseTextString( key );
+		const char *localized = CHudTextMessage::BufferedLocaliseVgui( key );
 		if ( localized && localized[0] )
 			mode = localized;
 		else
@@ -1025,9 +1025,9 @@ try
 	// First, read in the localisation strings
 
 	// Detpack strings
-	gHUD.m_TextMessage.LocaliseTextString( "#DetpackSet_For5Seconds",   m_sDetpackStrings[0], MAX_BUTTON_SIZE );
-	gHUD.m_TextMessage.LocaliseTextString( "#DetpackSet_For20Seconds",   m_sDetpackStrings[1], MAX_BUTTON_SIZE );
-	gHUD.m_TextMessage.LocaliseTextString( "#DetpackSet_For50Seconds",   m_sDetpackStrings[2], MAX_BUTTON_SIZE );
+	CHudTextMessage::LocaliseVgui( "#DetpackSet_For5Seconds",   m_sDetpackStrings[0], MAX_BUTTON_SIZE );
+	CHudTextMessage::LocaliseVgui( "#DetpackSet_For20Seconds",   m_sDetpackStrings[1], MAX_BUTTON_SIZE );
+	CHudTextMessage::LocaliseVgui( "#DetpackSet_For50Seconds",   m_sDetpackStrings[2], MAX_BUTTON_SIZE );
 
 	// Now start parsing the menu structure
 	m_pCurrentCommandMenu = m_pCommandMenus[newIndex];
@@ -1124,6 +1124,7 @@ try
 			pfile = gEngfuncs.COM_ParseFile(pfile, token);
 			strncpy( cText, token, 32 );
 			cText[31] = '\0';
+			Utf8ToVgui( cText );
 
 			// save off the last button text we've come across (for error reporting)
 			strcpy( szLastButtonText, cText );
@@ -1264,7 +1265,7 @@ CCommandMenu *TeamFortressViewport::CreateDisguiseSubmenu( CommandButton *pButto
 #ifdef _TFC
 	for ( int i = PC_SCOUT; i <= PC_ENGINEER; i++ )
 	{
-		CommandButton *pDisguiseButton = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( sLocalisedClasses[i] ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y );
+		CommandButton *pDisguiseButton = new CommandButton( CHudTextMessage::BufferedLocaliseVgui( sLocalisedClasses[i] ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y );
 		
 		char sz[256]; 
 		sprintf(sz, "%s %d", commandText, i );
@@ -1310,12 +1311,12 @@ CommandButton *TeamFortressViewport::CreateCustomButton( char *pButtonText, char
 		}
 
 		// Auto Assign button
-		m_pTeamButtons[4] = new TeamButton(5, gHUD.m_TextMessage.BufferedLocaliseTextString( "#Team_AutoAssign" ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y);
+		m_pTeamButtons[4] = new TeamButton(5, CHudTextMessage::BufferedLocaliseVgui( "#Team_AutoAssign" ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y);
 		m_pTeamButtons[4]->addActionSignal(new CMenuHandler_StringCommand( "jointeam 5" ));
 		pMenu->AddButton( m_pTeamButtons[4] ); 
 
 		// Spectate button
-		m_pTeamButtons[5] = new SpectateButton( CHudTextMessage::BufferedLocaliseTextString( "#Menu_Spectate" ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y, false);
+		m_pTeamButtons[5] = new SpectateButton( CHudTextMessage::BufferedLocaliseVgui( "#Menu_Spectate" ), 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y, false);
 		m_pTeamButtons[5]->addActionSignal(new CMenuHandler_StringCommand( "spectate" ));
 		pMenu->AddButton( m_pTeamButtons[5] ); 
 	}
@@ -1336,7 +1337,7 @@ CommandButton *TeamFortressViewport::CreateCustomButton( char *pButtonText, char
 			char sz[256]; 
 
 			// ChangeClass buttons
-			CHudTextMessage::LocaliseTextString( sLocalisedClasses[i], sz, 256 );
+			CHudTextMessage::LocaliseVgui( sLocalisedClasses[i], sz, 256 );
 			ClassButton *pClassButton = new ClassButton( i, sz, 0, BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y, false);
 
 			sprintf(sz, "%s", sTFClassSelection[i]);
@@ -1820,7 +1821,10 @@ void TeamFortressViewport::UpdatePlayerMenu(int menuIndex)
 		//if ( g_PlayerExtraInfo[i].teamname[0] == 0 )
 		//	continue; // skip over players who are not in a team
 	
-		SpectButton *pButton = new SpectButton(1 , g_PlayerInfoList[pEnt->index].name ,
+		char szName[64];
+		safe_strcpy( szName, g_PlayerInfoList[pEnt->index].name, sizeof( szName ) );
+		Utf8ToVgui( szName );
+		SpectButton *pButton = new SpectButton(1 , szName ,
 							 XRES( ( 15 + OPTIONS_BUTTON_X + 15 ) + 31 ),PANEL_HEIGHT+(i-1)*CMENU_SIZE_X, flLabelSize, BUTTON_SIZE_Y /2 );
 
 		pButton->setBoundKey( (char)255  );
@@ -1869,7 +1873,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 			m_pSpectatorPanel->setVisible( true );	// show spectator panel, but
 			m_pSpectatorPanel->ShowMenu( false );	// dsiable all menus/buttons
 			
-			_snprintf( tempString, sizeof( tempString ) - 1, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
+			_snprintf( tempString, sizeof( tempString ) - 1, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseVgui( "#Spec_Duck" ) );
 			tempString[ sizeof( tempString ) - 1 ] = '\0';
 
 			// gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( tempString ) + 1, tempString );
@@ -1912,7 +1916,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 		}
 		else
 		{
-			pBottomText = CHudTextMessage::BufferedLocaliseTextString( bottomText );
+			pBottomText = CHudTextMessage::BufferedLocaliseVgui( bottomText );
 		}
 
 		// in first person mode colorize player names
@@ -1953,7 +1957,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 		if ( gEngfuncs.IsSpectateOnly() )
 		{
 			// in HLTV mode show number of spectators
-			_snprintf( szText, 63, "%s: %d", CHudTextMessage::BufferedLocaliseTextString( "#Spectators" ), gHUD.m_Spectator.m_iSpectatorNumber );
+			_snprintf( szText, 63, "%s: %d", CHudTextMessage::BufferedLocaliseVgui( "#Spectators" ), gHUD.m_Spectator.m_iSpectatorNumber );
 		}
 		else
 		{
@@ -1961,7 +1965,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 			char szMapName[64];
 			COM_FileBase( gEngfuncs.pfnGetLevelName(), szMapName );
 
-			_snprintf ( szText, 63, "%s: %s",CHudTextMessage::BufferedLocaliseTextString( "#Spec_Map" ), szMapName );
+			_snprintf ( szText, 63, "%s: %s",CHudTextMessage::BufferedLocaliseVgui( "#Spec_Map" ), szMapName );
 		}
 
 		szText[63] = 0;
@@ -2060,7 +2064,9 @@ CMenuPanel* TeamFortressViewport::CreateTextWindow( int iTextToShow )
 		else
 			strncpy( cTitle, m_szServerName, sizeof(cTitle) );
 		cTitle[sizeof(cTitle)-1] = 0;
-		cText = m_szMOTD;
+		static char szMOTD[sizeof( m_szMOTD )];
+		safe_strcpy( szMOTD, m_szMOTD, sizeof( szMOTD ) );
+		cText = Utf8ToVgui( szMOTD );
 	}
 	else if ( iTextToShow == SHOW_MAPBRIEFING )
 	{
@@ -2103,7 +2109,7 @@ CMenuPanel* TeamFortressViewport::CreateTextWindow( int iTextToShow )
 		if (!pfile)
 			return NULL;
 
-		cText = pfile;
+		cText = Utf8ToVgui( pfile );
 
 		strncpy( cTitle, m_sMapName, MAX_TITLE_LENGTH );
 		cTitle[MAX_TITLE_LENGTH-1] = 0;
@@ -2113,26 +2119,26 @@ CMenuPanel* TeamFortressViewport::CreateTextWindow( int iTextToShow )
 	{
 		switch ( g_iPlayerClass )
 		{
-		case PC_SCOUT:		cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_scout" ); 
-							CHudTextMessage::LocaliseTextString( "#Title_scout", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_SNIPER:		cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_sniper" );
-							CHudTextMessage::LocaliseTextString( "#Title_sniper", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_SOLDIER:	cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_soldier" );
-							CHudTextMessage::LocaliseTextString( "#Title_soldier", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_DEMOMAN:	cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_demoman" );
-							CHudTextMessage::LocaliseTextString( "#Title_demoman", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_MEDIC:		cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_medic" );
-							CHudTextMessage::LocaliseTextString( "#Title_medic", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_HVYWEAP:	cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_hwguy" );
-							CHudTextMessage::LocaliseTextString( "#Title_hwguy", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_PYRO:		cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_pyro" );
-							CHudTextMessage::LocaliseTextString( "#Title_pyro", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_SPY:		cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_spy" );
-							CHudTextMessage::LocaliseTextString( "#Title_spy", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_ENGINEER:	cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_engineer" );
-							CHudTextMessage::LocaliseTextString( "#Title_engineer", cTitle, MAX_TITLE_LENGTH ); break;
-		case PC_CIVILIAN:	cText = CHudTextMessage::BufferedLocaliseTextString( "#Help_civilian" );
-							CHudTextMessage::LocaliseTextString( "#Title_civilian", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_SCOUT:		cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_scout" ); 
+							CHudTextMessage::LocaliseVgui( "#Title_scout", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_SNIPER:		cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_sniper" );
+							CHudTextMessage::LocaliseVgui( "#Title_sniper", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_SOLDIER:	cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_soldier" );
+							CHudTextMessage::LocaliseVgui( "#Title_soldier", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_DEMOMAN:	cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_demoman" );
+							CHudTextMessage::LocaliseVgui( "#Title_demoman", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_MEDIC:		cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_medic" );
+							CHudTextMessage::LocaliseVgui( "#Title_medic", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_HVYWEAP:	cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_hwguy" );
+							CHudTextMessage::LocaliseVgui( "#Title_hwguy", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_PYRO:		cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_pyro" );
+							CHudTextMessage::LocaliseVgui( "#Title_pyro", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_SPY:		cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_spy" );
+							CHudTextMessage::LocaliseVgui( "#Title_spy", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_ENGINEER:	cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_engineer" );
+							CHudTextMessage::LocaliseVgui( "#Title_engineer", cTitle, MAX_TITLE_LENGTH ); break;
+		case PC_CIVILIAN:	cText = CHudTextMessage::BufferedLocaliseVgui( "#Help_civilian" );
+							CHudTextMessage::LocaliseVgui( "#Title_civilian", cTitle, MAX_TITLE_LENGTH ); break;
 		default:
 			return NULL;
 		}
@@ -2148,16 +2154,16 @@ CMenuPanel* TeamFortressViewport::CreateTextWindow( int iTextToShow )
 		char *pfile = (char*)gEngfuncs.COM_LoadFile( sz, 5, NULL );
 		if (pfile)
 		{
-			cText = pfile;
+			cText = Utf8ToVgui( pfile );
 		}
 	}
 #endif
 	else if ( iTextToShow == SHOW_SPECHELP )
 	{
-		CHudTextMessage::LocaliseTextString( "#Spec_Help_Title", cTitle, MAX_TITLE_LENGTH );
+		CHudTextMessage::LocaliseVgui( "#Spec_Help_Title", cTitle, MAX_TITLE_LENGTH );
 		cTitle[MAX_TITLE_LENGTH-1] = 0;
 		
-		char *pfile = CHudTextMessage::BufferedLocaliseTextString( "#Spec_Help_Text" );
+		char *pfile = CHudTextMessage::BufferedLocaliseVgui( "#Spec_Help_Text" );
 		if ( pfile )
 		{
 			cText = pfile;
@@ -2906,7 +2912,7 @@ int TeamFortressViewport::MsgFunc_TeamNames(const char *pszName, int iSize, void
 	{
 		int teamNum = i + 1;
 
-		gHUD.m_TextMessage.LocaliseTextString( READ_STRING(), m_sTeamNames[teamNum], MAX_TEAMNAME_SIZE );
+		CHudTextMessage::LocaliseVgui( READ_STRING(), m_sTeamNames[teamNum], MAX_TEAMNAME_SIZE );
 
 		// Set the team name buttons
 		if (m_pTeamButtons[i])

@@ -90,7 +90,7 @@ CCookiesPanel::CCookiesPanel( int iTrans, int iRemoveMe, int x, int y, int wide,
 	pSchemes->getBgColor( hTitleScheme, r, g, b, a );
 	pTitle->setBgColor( r, g, b, a );
 	pTitle->setContentAlignment( vgui::Label::a_west );
-	pTitle->setText( "%s", CHudTextMessage::BufferedLocaliseTextString( "#Cookies_Title" ) );
+	pTitle->setText( "%s", CHudTextMessage::BufferedLocaliseVgui( "#Cookies_Title" ) );
 
 	int iButtonY = iYPos + iYSize - COOKIES_MARGIN_Y - BUTTON_SIZE_Y;
 	int iScrollY = iYPos + COOKIES_SCROLL_Y;
@@ -113,6 +113,7 @@ CCookiesPanel::CCookiesPanel( int iTrans, int iRemoveMe, int x, int y, int wide,
 			szBody[len++] = *src;
 	}
 	szBody[len] = 0;
+	Utf8ToVgui( szBody );
 
 	TextPanel *pText = new TextPanel( "", 0, 0, 64, 64 );
 	pText->setParent( m_pScrollPanel->getClient() );
@@ -137,7 +138,7 @@ CCookiesPanel::CCookiesPanel( int iTrans, int iRemoveMe, int x, int y, int wide,
 
 	pSchemes->getFgColor( hTitleScheme, r, g, b, a );
 
-	ColorButton *pAccept = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#Cookies_Accept" ), iXPos + COOKIES_MARGIN_X, iButtonY, COOKIES_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
+	ColorButton *pAccept = new ColorButton( CHudTextMessage::BufferedLocaliseVgui( "#Cookies_Accept" ), iXPos + COOKIES_MARGIN_X, iButtonY, COOKIES_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
 	pAccept->setBoundKey( (char)255 );
 	pAccept->setContentAlignment( vgui::Label::a_center );
 	pAccept->setUnArmedBorderColor( r, g, b, 0 );
@@ -146,7 +147,7 @@ CCookiesPanel::CCookiesPanel( int iTrans, int iRemoveMe, int x, int y, int wide,
 	pAccept->setParent( this );
 
 	// Real cookie walls bury the reject option; keep it a little fainter.
-	ColorButton *pReject = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#Cookies_Reject" ), iXPos + iXSize - COOKIES_MARGIN_X - COOKIES_BUTTON_SIZE_X, iButtonY, COOKIES_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
+	ColorButton *pReject = new ColorButton( CHudTextMessage::BufferedLocaliseVgui( "#Cookies_Reject" ), iXPos + iXSize - COOKIES_MARGIN_X - COOKIES_BUTTON_SIZE_X, iButtonY, COOKIES_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
 	pReject->setBoundKey( (char)255 );
 	pReject->setContentAlignment( vgui::Label::a_center );
 	pReject->setUnArmedBorderColor( r, g, b, 160 );

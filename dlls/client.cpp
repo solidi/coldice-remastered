@@ -483,13 +483,13 @@ void GameplayVote(edict_t *pEntity, const char *text)
 			{
 				// Sole person can call an immediate end.
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				g_pGameRules->EndMultiplayerGame();
 			}
 			else
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"vote\" to rock the vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -509,13 +509,13 @@ void GameplayVote(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_VoteSuccess");
 				g_pGameRules->EndMultiplayerGame();
 			}
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -749,7 +749,7 @@ static BOOL RTVBlockedAfterMatch( edict_t *pEntity )
 	if ( !g_fGameOver )
 		return FALSE;
 
-	ClientPrint( &pEntity->v, HUD_PRINTTALK, "[VOTE] RTV is only available during a match. Use the end of game votes.\n" );
+	ClientPrint( &pEntity->v, HUD_PRINTTALK, "#CI_Vote_RtvIsOnlyAvailable" );
 	return TRUE;
 }
 
@@ -773,17 +773,17 @@ static BOOL RTVGateBlocksCall( edict_t *pEntity, int requestedKind )
 	if ( g_iRTVGateState == RTV_GATE_STATE_COLLECTING )
 	{
 		ClientPrint( &pEntity->v, HUD_PRINTTALK,
-			UTIL_VarArgs("[VOTE] Another RTV is in progress (%s). Wait %d second(s) before starting another.\n", which, wait ) );
+			"#CI_Vote_AnotherRtvIsIn", which, UTIL_dtos1(wait) );
 	}
 	else if ( g_iRTVGateState == RTV_GATE_STATE_VOTING )
 	{
 		ClientPrint( &pEntity->v, HUD_PRINTTALK,
-			UTIL_VarArgs("[VOTE] Another RTV is in progress (%s vote open). Wait %d second(s) before starting another.\n", which, wait ) );
+			"#CI_Vote_AnotherRtvIsIn2", which, UTIL_dtos1(wait) );
 	}
 	else
 	{
 		ClientPrint( &pEntity->v, HUD_PRINTTALK,
-			UTIL_VarArgs("[VOTE] RTV cooldown is active after %s. Wait %d second(s) before starting another.\n", which, wait ) );
+			"#CI_Vote_RtvCooldownIsActive", which, UTIL_dtos1(wait) );
 	}
 
 	return TRUE;
@@ -825,7 +825,7 @@ void MutatorVote(edict_t *pEntity, const char *text)
 			{
 				// Sole person can call an immediate end.
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				g_pGameRules->VoteForMutator();
 				RTVGateBeginVoting(RTV_GATE_KIND_MUTATOR, gpGlobals->time + voting.value);
 			}
@@ -833,7 +833,7 @@ void MutatorVote(edict_t *pEntity, const char *text)
 			{
 				RTVGateBeginCollecting(RTV_GATE_KIND_MUTATOR, rtvtime.value);
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"mutators\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS2", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -853,14 +853,14 @@ void MutatorVote(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Mutator vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_MutatorVoteSuccess");
 				g_pGameRules->VoteForMutator();
 				RTVGateBeginVoting(RTV_GATE_KIND_MUTATOR, gpGlobals->time + voting.value);
 			}
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -899,7 +899,7 @@ void GameModeVoteRTV(edict_t *pEntity, const char *text)
 			if (m_iNeedsVotes <= 1)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -918,7 +918,7 @@ void GameModeVoteRTV(edict_t *pEntity, const char *text)
 			{
 				RTVGateBeginCollecting(RTV_GATE_KIND_GAMEMODES, rtvtime.value);
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"gamemodes\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS3", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -937,7 +937,7 @@ void GameModeVoteRTV(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Gamemodes vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_GamemodesVoteSuccess");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -955,7 +955,7 @@ void GameModeVoteRTV(edict_t *pEntity, const char *text)
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -994,7 +994,7 @@ void MapVoteRTV(edict_t *pEntity, const char *text)
 			if (m_iNeedsVotes <= 1)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1013,7 +1013,7 @@ void MapVoteRTV(edict_t *pEntity, const char *text)
 			{
 				RTVGateBeginCollecting(RTV_GATE_KIND_MAPS, rtvtime.value);
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"maps\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS4", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -1032,7 +1032,7 @@ void MapVoteRTV(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Maps vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_MapsVoteSuccess");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1050,7 +1050,7 @@ void MapVoteRTV(edict_t *pEntity, const char *text)
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -1312,7 +1312,7 @@ void Vote( CBasePlayer *pPlayer, int vote )
 				else
 					voteDisplayName = (vote < 1 || vote > MAX_MUTATORS) ? "random" : g_szMutators[vote-1];
 			}
-			ClientPrint(pPlayer->pev, HUD_PRINTTALK, UTIL_VarArgs("[VOTE] You voted for \"%s\". Waiting for others to tally vote.\n", voteDisplayName));
+			ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_YouVotedForWaiting", voteDisplayName);
 		}
 		else
 		{
@@ -1342,7 +1342,7 @@ void VoteOption( CBasePlayer *pPlayer, int item, int option )
 	CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 	if (!mp)
 	{
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[VOTE] No game-options vote is currently open.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_NoGameOptionsVote");
 		return;
 	}
 	// Two valid windows: end-of-round phase machine sets m_iVoteUnderway,
@@ -1352,7 +1352,7 @@ void VoteOption( CBasePlayer *pPlayer, int item, int option )
 	                ( mp->m_fGameOptionsVoteTime > gpGlobals->time );
 	if (!voteOpen)
 	{
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[VOTE] No game-options vote is currently open.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_NoGameOptionsVote");
 		return;
 	}
 
@@ -1389,8 +1389,7 @@ void VoteOption( CBasePlayer *pPlayer, int item, int option )
 		WRITE_BYTE(CLIENT_SOUND_GREATJOB);
 	MESSAGE_END();
 
-	ClientPrint(pPlayer->pev, HUD_PRINTTALK, UTIL_VarArgs("[VOTE] You voted \"%s\" on %s.\n",
-		g_GameOptions[realIdx].labels[option - 1], g_GameOptions[realIdx].title));
+	ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_YouVotedOn", g_GameOptions[realIdx].labels[option - 1], g_GameOptions[realIdx].title);
 
 	pPlayer->m_fVoteCoolDown = gpGlobals->time + 0.5;
 }
@@ -1409,14 +1408,14 @@ void VoteServerOption( CBasePlayer *pPlayer, int item, int option )
 	CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 	if (!mp)
 	{
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[VOTE] No server-options vote is currently open.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_NoServerOptionsVote");
 		return;
 	}
 	BOOL voteOpen = ( mp->m_iVoteUnderway == VOTE_SERVEROPTIONS_OPEN ) ||
 	                ( mp->m_fServerOptionsVoteTime > gpGlobals->time );
 	if (!voteOpen)
 	{
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[VOTE] No server-options vote is currently open.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_NoServerOptionsVote");
 		return;
 	}
 
@@ -1453,8 +1452,7 @@ void VoteServerOption( CBasePlayer *pPlayer, int item, int option )
 		WRITE_BYTE(CLIENT_SOUND_GREATJOB);
 	MESSAGE_END();
 
-	ClientPrint(pPlayer->pev, HUD_PRINTTALK, UTIL_VarArgs("[VOTE] You voted \"%s\" on %s.\n",
-		g_ServerOptions[realIdx].labels[option - 1], g_ServerOptions[realIdx].title));
+	ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_YouVotedOn", g_ServerOptions[realIdx].labels[option - 1], g_ServerOptions[realIdx].title);
 
 	pPlayer->m_fVoteCoolDown = gpGlobals->time + 0.5;
 }
@@ -1473,7 +1471,7 @@ void VoteBotOption( CBasePlayer *pPlayer, int item, int option )
 	CHalfLifeMultiplay *mp = g_pGameRules && g_pGameRules->IsMultiplayer() ? (CHalfLifeMultiplay *)g_pGameRules : NULL;
 	if (!mp || mp->m_fBotOptionsVoteTime <= gpGlobals->time)
 	{
-		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "[VOTE] No bot-options vote is currently open.\n");
+		ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_NoBotOptionsVote");
 		return;
 	}
 
@@ -1510,8 +1508,7 @@ void VoteBotOption( CBasePlayer *pPlayer, int item, int option )
 		WRITE_BYTE(CLIENT_SOUND_GREATJOB);
 	MESSAGE_END();
 
-	ClientPrint(pPlayer->pev, HUD_PRINTTALK, UTIL_VarArgs("[VOTE] You voted \"%s\" on %s.\n",
-		g_BotOptions[realIdx].labels[option - 1], g_BotOptions[realIdx].title));
+	ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_YouVotedOn", g_BotOptions[realIdx].labels[option - 1], g_BotOptions[realIdx].title);
 
 	pPlayer->m_fVoteCoolDown = gpGlobals->time + 0.5;
 }
@@ -1554,7 +1551,7 @@ void GameOptionsVote(edict_t *pEntity, const char *text)
 			if (m_iNeedsVotes <= 1)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1575,7 +1572,7 @@ void GameOptionsVote(edict_t *pEntity, const char *text)
 			{
 				RTVGateBeginCollecting(RTV_GATE_KIND_GAMEOPTIONS, rtvtime.value);
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"gameoptions\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS5", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -1594,7 +1591,7 @@ void GameOptionsVote(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Game-options vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_GameOptionsVoteSuccess");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1614,7 +1611,7 @@ void GameOptionsVote(edict_t *pEntity, const char *text)
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -1657,7 +1654,7 @@ void ServerOptionsVote(edict_t *pEntity, const char *text)
 			if (m_iNeedsVotes <= 1)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1678,7 +1675,7 @@ void ServerOptionsVote(edict_t *pEntity, const char *text)
 			{
 				RTVGateBeginCollecting(RTV_GATE_KIND_SERVEROPTIONS, rtvtime.value);
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"serveroptions\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+					"#CI_Vote_WeNeedVoteS6", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 			}
 		}
 		else
@@ -1697,7 +1694,7 @@ void ServerOptionsVote(edict_t *pEntity, const char *text)
 			if (votes >= m_iNeedsVotes)
 			{
 				m_iNeedsVotes = m_fVoteTime = 0;
-				UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Server-options vote success!\n");
+				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_ServerOptionsVoteSuccess");
 				CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 				if (mp)
 				{
@@ -1717,7 +1714,7 @@ void ServerOptionsVote(edict_t *pEntity, const char *text)
 			else if (bNewVote)
 			{
 				UTIL_ClientPrintAll(HUD_PRINTTALK,
-					UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+					"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 			}
 		}
 	}
@@ -1761,7 +1758,7 @@ void BotOptionsVote(edict_t *pEntity, const char *text)
 
 	if (!g_pGameRules || !g_pGameRules->IsMultiplayer())
 	{
-		ClientPrint(&pEntity->v, HUD_PRINTTALK, "[VOTE] Bot options can only be voted on during a match.\n");
+		ClientPrint(&pEntity->v, HUD_PRINTTALK, "#CI_Vote_BotOptionsCanOnly");
 		return;
 	}
 
@@ -1784,7 +1781,7 @@ void BotOptionsVote(edict_t *pEntity, const char *text)
 		if (m_iNeedsVotes <= 1)
 		{
 			m_iNeedsVotes = m_fVoteTime = 0;
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Single person gets the vote.\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_SinglePersonGetsThe");
 			BotOptionsOpenVote(m_pInitiator);
 			m_pInitiator = NULL;
 		}
@@ -1792,7 +1789,7 @@ void BotOptionsVote(edict_t *pEntity, const char *text)
 		{
 			RTVGateBeginCollecting(RTV_GATE_KIND_BOTOPTIONS, rtvtime.value);
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-				UTIL_VarArgs("[VOTE] We need %.0f vote(s) in %.0f seconds. Others, type \"botoptions\" to vote.\n", fmax(1, m_iNeedsVotes - 1), rtvtime.value));
+				"#CI_Vote_WeNeedVoteS7", UTIL_VarArgs("%.0f", fmax(1, m_iNeedsVotes - 1)), UTIL_dtos1((int)((rtvtime.value) + 0.5f)));
 		}
 	}
 	else
@@ -1811,14 +1808,14 @@ void BotOptionsVote(edict_t *pEntity, const char *text)
 		if (votes >= m_iNeedsVotes)
 		{
 			m_iNeedsVotes = m_fVoteTime = 0;
-			UTIL_ClientPrintAll(HUD_PRINTTALK, "[VOTE] Bot-options vote success!\n");
+			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Vote_BotOptionsVoteSuccess");
 			BotOptionsOpenVote(m_pInitiator);
 			m_pInitiator = NULL;
 		}
 		else if (bNewVote)
 		{
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
-				UTIL_VarArgs("[VOTE] %s voted (%d / %d)\n", STRING(pEntity->v.netname), votes, m_iNeedsVotes));
+				"#CI_Vote_Voted", STRING(pEntity->v.netname), UTIL_dtos1(votes), UTIL_dtos2(m_iNeedsVotes));
 		}
 	}
 }
@@ -1953,7 +1950,7 @@ void ClientCommand( edict_t *pEntity )
 		if ( pPlayer->m_fHasRune && !pPlayer->IsArmoredMan )
 		{
 			CWorldRunes::DropRune(pPlayer);
-			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "Discarded Rune\n");
+			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_DiscardedRune");
 		}
 	}
 	else if ( FStrEq(pcmd, "snowman" ) )
@@ -2033,7 +2030,7 @@ void ClientCommand( edict_t *pEntity )
 				// is intentionally NOT called -- the round-start ingress (InsertClientsIntoArena
 				// or Arena's manual selection) will admit them when the round flips.
 				pev->iuser3 = 0;
-				ClientPrint( pev, HUD_PRINTCENTER, "You will play next round\n" );
+				ClientPrint( pev, HUD_PRINTCENTER, "#CI_PlayNextRound" );
 			}
 		}
 	}
@@ -2085,7 +2082,7 @@ void ClientCommand( edict_t *pEntity )
 			&& pPlayer->IsInArena )
 		{
 			ClientPrint( pev, HUD_PRINTCENTER,
-				"Cannot spectate mid-round.\nYou will be able to choose after this round.\n" );
+				"#CI_CannotSpectateMidRound" );
 			return;
 		}
 
@@ -2103,11 +2100,11 @@ void ClientCommand( edict_t *pEntity )
 			pPlayer->StartObserver(pentSpawnSpot->v.origin, VARS(pentSpawnSpot)->angles);
 
 			// Acknowledge the choice on-screen so the player sees the limbo menu dismiss.
-			ClientPrint( pev, HUD_PRINTCENTER, "You will remain in spectator mode\nUse +commandmenu for the menu\n" );
+			ClientPrint( pev, HUD_PRINTCENTER, "#CI_RemainSpectator" );
 
 			// notify other clients of player switching to spectator mode
-			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "[Game] %s switched to spectator mode\n", 
-			 	( pev->netname && STRING(pev->netname)[0] != 0 ) ? STRING(pev->netname) : "unconnected" ) );
+			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "#CI_SwitchedSpectator",
+			 	( pev->netname && STRING(pev->netname)[0] != 0 ) ? STRING(pev->netname) : "unconnected" );
 		}
 		else
 			ClientPrint( pev, HUD_PRINTCONSOLE, "[System] Spectator mode is disabled.\n" );
@@ -2489,7 +2486,7 @@ void ClientCommand( edict_t *pEntity )
 			}
 		}
 		else
-			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "All decoys are deployed.\n");
+			ClientPrint(pPlayer->pev, HUD_PRINTCENTER, "#CI_AllDecoysAreDeployed");
 	}
 	else if ( FStrEq( pcmd, "km" )  )
 	{

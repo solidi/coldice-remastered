@@ -299,7 +299,7 @@ void CHook::FireHook( ) {
 			pWorld = tr.pHit;
 		const char *pTextureName = TRACE_TEXTURE( pWorld, start, end );
 		if (pTextureName && stricmp(pTextureName, "sky") == 0) {
-			ClientPrint(pevOwner->pev, HUD_PRINTCENTER, "Cannot grapple sky!\n");
+			ClientPrint(pevOwner->pev, HUD_PRINTCENTER, "#CI_CannotGrappleSky");
 			return;
 		}
 	}

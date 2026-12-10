@@ -516,7 +516,7 @@ void CHalfLifeLoot::ExposeLoot( void )
 	}
 
 	// Center-screen flash
-	UTIL_ClientPrintAll( HUD_PRINTCENTER, "Loot Exposed!\nFind it!\n" );
+	UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_LootExposed" );
 
 	// Objective panel for every real player
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
@@ -776,7 +776,7 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 		ALERT(at_console, "[Loot] Goal at (%.0f, %.0f, %.0f)\n", goalPos.x, goalPos.y, goalPos.z);
 	}
 
-	UTIL_ClientPrintAll( HUD_PRINTTALK, "[Loot] Crates have been dropped! One contains the loot!\n" );
+	UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_CratesDropped" );
 }
 
 // ============================================================
@@ -960,7 +960,7 @@ void CHalfLifeLoot::StartRound( int clients )
 	m_bLootExposed        = FALSE;
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK,
-	    UTIL_VarArgs("[Loot] %d players have entered! Find and break crates!\n", clients) );
+	    "#CI_LootEntered", UTIL_dtos1(clients) );
 }
 
 // ============================================================
@@ -1077,7 +1077,7 @@ void CHalfLifeLoot::CaptureCharm( CBasePlayer *pPlayer )
 	MESSAGE_END();
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK,
-	    UTIL_VarArgs("[Loot] %s has the loot!\n", STRING(pPlayer->pev->netname)) );
+	    "#CI_Loot_HasTheLoot", STRING(pPlayer->pev->netname) );
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 		WRITE_BYTE( CLIENT_SOUND_BULLSEYE );
@@ -1155,7 +1155,7 @@ CBaseEntity *CHalfLifeLoot::DropCharm( CBasePlayer *pPlayer, Vector origin )
 	}
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK,
-	    UTIL_VarArgs("[Loot] %s dropped the loot!\n", STRING(pPlayer->pev->netname)) );
+	    "#CI_Loot_DroppedTheLoot", STRING(pPlayer->pev->netname) );
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 		WRITE_BYTE( CLIENT_SOUND_MANIAC );
@@ -1238,11 +1238,9 @@ void CHalfLifeLoot::OnGoalReached( CBasePlayer *pPlayer )
 	}
 
 	UTIL_ClientPrintAll( HUD_PRINTCENTER,
-	    UTIL_VarArgs("%s scored for team %s!\n",
-	    STRING(pPlayer->pev->netname), s_TeamNames[teamIdx]) );
+	    "#CI_ScoredForTeam", STRING(pPlayer->pev->netname), s_TeamNames[teamIdx] );
 	UTIL_ClientPrintAll( HUD_PRINTTALK,
-	    UTIL_VarArgs("[Loot] %s delivered the loot! Team %s wins!\n",
-	    STRING(pPlayer->pev->netname), s_TeamNames[teamIdx]) );
+	    "#CI_Loot_DeliveredTheLootTeam", STRING(pPlayer->pev->netname), s_TeamNames[teamIdx] );
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
 		WRITE_STRING( "Loot Scored!" );
@@ -1336,10 +1334,9 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 			}
 
 			UTIL_ClientPrintAll( HUD_PRINTCENTER,
-			    UTIL_VarArgs("Team %s wins!\n", s_TeamNames[winningTeam]) );
+			    "#CI_TeamWins", s_TeamNames[winningTeam] );
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
-			    UTIL_VarArgs("[Loot] Team %s wins by hold time (%.0fs)!\n",
-			    s_TeamNames[winningTeam], bestTime) );
+			    "#CI_Loot_TeamWinsByHold", s_TeamNames[winningTeam], UTIL_VarArgs("%.0f", bestTime) );
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
 				WRITE_STRING( "Loot Complete!" );
 				WRITE_STRING( UTIL_VarArgs("Team %s wins!", s_TeamNames[winningTeam]) );
@@ -1353,8 +1350,8 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 		else
 		{
 			// No one held the loot, or exact tie
-			UTIL_ClientPrintAll( HUD_PRINTCENTER, "No winner this round!\n" );
-			UTIL_ClientPrintAll( HUD_PRINTTALK, "[Loot] Round ends with no winner!\n" );
+			UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_NoWinnerRound" );
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_RoundNoWinners", "[Loot]" );
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
 				WRITE_STRING( "Loot Complete!" );
 				WRITE_STRING( "No winner this round" );
@@ -1730,7 +1727,7 @@ void CHalfLifeLoot::Think( void )
 			{
 				CBasePlayer *pLucky = candidates[ RANDOM_LONG(0, nCand - 1) ];
 				UTIL_ClientPrintAll( HUD_PRINTCENTER,
-					"The loot has chosen a bearer!\n" );
+					"#CI_TheLootHasChosen" );
 				CaptureCharm( pLucky );
 			}
 		}
@@ -1785,7 +1782,7 @@ void CHalfLifeLoot::Think( void )
 				}
 
 				UTIL_ClientPrintAll( HUD_PRINTCENTER,
-				    UTIL_VarArgs("Team %s wins!\n", s_TeamNames[lastTeamIdx]) );
+				    "#CI_TeamWins", s_TeamNames[lastTeamIdx] );
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 					WRITE_BYTE( CLIENT_SOUND_OUTSTANDING );
 				MESSAGE_END();
@@ -1820,8 +1817,8 @@ void CHalfLifeLoot::Think( void )
 			SuckAllToSpectator();
 			flUpdateTime = gpGlobals->time + 1.0f;
 			UTIL_ClientPrintAll( HUD_PRINTCENTER,
-			    UTIL_VarArgs("Battle will begin in %.0f\n",
-			    (m_fWaitForPlayersTime + 5) - gpGlobals->time) );
+			    "#CI_BattleBegins",
+			    UTIL_VarArgs("%.0f", (m_fWaitForPlayersTime + 5) - gpGlobals->time) );
 			return;
 		}
 
@@ -1832,7 +1829,7 @@ void CHalfLifeLoot::Think( void )
 			{
 				m_iCountDown        = 5;
 				m_fWaitForPlayersTime = gpGlobals->time + roundwaittime.value;
-				UTIL_ClientPrintAll( HUD_PRINTTALK, "[Loot] Need at least 4 players to start.\n" );
+				UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Loot_NeedAtLeast4" );
 				flUpdateTime = gpGlobals->time + 1.0f;
 				return;
 			}
@@ -1844,7 +1841,7 @@ void CHalfLifeLoot::Think( void )
 
 			SuckAllToSpectator();
 			UTIL_ClientPrintAll( HUD_PRINTCENTER,
-			    UTIL_VarArgs("Prepare for Loot\n\n%d...\n", m_iCountDown) );
+			    "#CI_PrepareForLoot", UTIL_dtos1(m_iCountDown) );
 			m_iCountDown--;
 			m_iFirstBloodDecided = FALSE;
 			flUpdateTime = gpGlobals->time + 1.0f;
@@ -2339,8 +2336,7 @@ BOOL CHalfLifeLoot::CanHaveNamedItem( CBasePlayer *pPlayer, const char *pszItemN
 			{
 				ClientPrint( pPlayer->pev, HUD_PRINTCENTER,
 				    maxWeapons == 1
-				        ? "Drop your weapon first!"
-				        : "Drop a weapon first!" );
+				        ? "#CI_DropYourWeapon" : "#CI_DropAWeapon" );
 			}
 		}
 		return FALSE;  // At limit; +use swap in player.cpp handles the swap
@@ -2390,8 +2386,7 @@ BOOL CHalfLifeLoot::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pI
 				{
 					ClientPrint( pPlayer->pev, HUD_PRINTCENTER,
 					    maxWeapons == 1
-					        ? "Drop your weapon first!"
-					        : "Drop a weapon first!" );
+					        ? "#CI_DropYourWeapon" : "#CI_DropAWeapon" );
 				}
 			}
 			return FALSE;  // At limit; +use swap in player.cpp handles the swap

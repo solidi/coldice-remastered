@@ -1583,7 +1583,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 			if (!IsHeadshotPvpFinalBlow(this, pKillerPlayer))
 			{
 				if (!FBitSet(pevAttacker->flags, FL_FAKECLIENT))
-					ClientPrint(pevAttacker, HUD_PRINTCENTER, "Headshot required for frag!\n");
+					ClientPrint(pevAttacker, HUD_PRINTCENTER, "#CI_Headshot");
 
 				if (pev->health <= 0)
 					pev->health = 1;
@@ -2829,7 +2829,7 @@ void CBasePlayer::PlayerUse ( void )
 					WRITE_BYTE(CLIENT_SOUND_NOPE);
 				MESSAGE_END();
 				if ( !FBitSet( pev->flags, FL_FAKECLIENT ) )
-					ClientPrint( pev, HUD_PRINTCENTER, "Can't Morph!\nExit area. Try another item.\n" );
+					ClientPrint( pev, HUD_PRINTCENTER, "#CI_CantMorphExitArea" );
 			}
 		}
 	}
@@ -2944,7 +2944,7 @@ void CBasePlayer::PlayerUse ( void )
 					     strcmp(STRING(m_pActiveItem->pev->classname), "weapon_fists") != 0 )
 					{
 						DropPlayerItem( (char *)STRING(m_pActiveItem->pev->classname) );
-						ClientPrint(pev, HUD_PRINTCENTER, "[Loot] Swapped weapon");
+						ClientPrint(pev, HUD_PRINTCENTER, "#CI_Loot_SwappedWeapon");
 					}
 					break;
 				}
@@ -4739,10 +4739,7 @@ void CBasePlayer::CheckHeadStomp( void )
 		}
 
 		UTIL_ClientPrintAll( HUD_PRINTTALK,
-			UTIL_VarArgs( "%s %s stomped %s!\n",
-				isStompOnHead ? "[StompOnHead]" : "[Shidden]",
-				STRING( pev->netname ),
-				STRING( pVictim->pev->netname ) ) );
+			"#CI_Stomped", isStompOnHead ? "[StompOnHead]" : "[Shidden]", STRING( pev->netname ), STRING( pVictim->pev->netname ) );
 
 		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pVictim->pev->origin );
 			WRITE_BYTE( TE_SMOKE );
@@ -6855,7 +6852,7 @@ void CBasePlayer::HolsterWeapon( void )
 
 	if ( g_pGameRules->IsCtC() && m_iHoldingChumtoad )
 	{
-		ClientPrint( pev, HUD_PRINTCENTER, "Can't holster while carrying the chumtoad!\n" );
+		ClientPrint( pev, HUD_PRINTCENTER, "#CI_CantHolsterWhileCarrying" );
 		return;
 	}
 
@@ -7589,7 +7586,7 @@ void CBasePlayer::StartForceGrab( void )
 
 	if (!g_pGameRules->IsAllowedToDropWeapon(this))
 	{
-		ClientPrint(pev, HUD_PRINTCENTER, "Forcegrab disabled in this gamemode.");
+		ClientPrint(pev, HUD_PRINTCENTER, "#CI_ForcegrabDisabledInThis");
 		m_fOffhandTime = gpGlobals->time + 0.5;
 		return;
 	}
@@ -7672,7 +7669,7 @@ void CBasePlayer::StartForceGrab( void )
 				STOP_SOUND(edict(), CHAN_VOICE, "heaven.wav");
 				EMIT_SOUND(edict(), CHAN_VOICE, "odetojoy.wav", 1, ATTN_NORM);
 
-				ClientPrint(plr->pev, HUD_PRINTCENTER, "Your weapon has been taken!\n");
+				ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_YourWeaponHasBeen");
 				if (plr->m_pActiveItem->m_iId < 32)
 					plr->pev->weapons &= ~(1<<plr->m_pActiveItem->m_iId);
 				else
@@ -7753,7 +7750,7 @@ void CBasePlayer::TryGrabAgain( void )
 					STOP_SOUND(edict(), CHAN_VOICE, "heaven.wav");
 					EMIT_SOUND(edict(), CHAN_VOICE, "odetojoy.wav", 1, ATTN_NORM);
 
-					ClientPrint(plr->pev, HUD_PRINTCENTER, "Your weapon has been taken!\n");
+					ClientPrint(plr->pev, HUD_PRINTCENTER, "#CI_YourWeaponHasBeen");
 					if (plr->m_pActiveItem->m_iId < 32)
 						plr->pev->weapons &= ~(1<<plr->m_pActiveItem->m_iId);
 					else
@@ -7825,7 +7822,7 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse, BOOL m_iFromClient )
 				pev->health = 0; // without this, player can walk as a ghost.
 				Killed(pev, pev, GIB_ALWAYS);
 			}
-			ClientPrint(pev, HUD_PRINTCENTER, "No cheaters when sv_cheats is OFF!\n");
+			ClientPrint(pev, HUD_PRINTCENTER, "#CI_NoCheatersWhenSv");
 		}
 		return;
 	}

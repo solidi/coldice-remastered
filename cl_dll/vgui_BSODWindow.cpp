@@ -57,7 +57,7 @@ CBSODPanel::CBSODPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int t
 	Label *pHeader = new Label( "", 0, 0 );
 	pHeader->setParent( this );
 	pHeader->setFont( pSchemes->getFont( hTitleScheme ) );
-	pHeader->setText( "%s", CHudTextMessage::BufferedLocaliseTextString( "#BSOD_Title" ) );
+	pHeader->setText( "%s", CHudTextMessage::BufferedLocaliseVgui( "#BSOD_Title" ) );
 	pHeader->setFgColor( BSOD_BLUE_R, BSOD_BLUE_G, BSOD_BLUE_B, 0 );
 	pHeader->setBgColor( BSOD_GRAY, BSOD_GRAY, BSOD_GRAY, 0 );
 
@@ -83,6 +83,7 @@ CBSODPanel::CBSODPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int t
 			szBody[len++] = *src;
 	}
 	szBody[len] = 0;
+	Utf8ToVgui( szBody );
 
 	int iBodyWide = wide - BSOD_MARGIN_X * 2;
 	int iBodyTall = iButtonY - BSOD_BODY_GAP_Y - iBodyY;
@@ -95,7 +96,7 @@ CBSODPanel::CBSODPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int t
 	pText->setText( szBody );
 	pText->getTextImage()->setSize( iBodyWide, iBodyTall );
 
-	ColorButton *pButton = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#BSOD_Button" ), wide - BSOD_MARGIN_X - BSOD_BUTTON_SIZE_X, iButtonY, BSOD_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
+	ColorButton *pButton = new ColorButton( CHudTextMessage::BufferedLocaliseVgui( "#BSOD_Button" ), wide - BSOD_MARGIN_X - BSOD_BUTTON_SIZE_X, iButtonY, BSOD_BUTTON_SIZE_X, BUTTON_SIZE_Y, false, true );
 	pButton->setBoundKey( (char)255 );
 	pButton->setContentAlignment( vgui::Label::a_center );
 	pButton->setUnArmedColor( 255, 255, 255, 0 );
