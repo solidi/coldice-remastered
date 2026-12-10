@@ -328,7 +328,7 @@ int CHudScoreboard :: Draw( float fTime )
 
 	// Awards header row (weapon of choice + two awards); widen the board when it does not fit.
 	int mapnameMargin = 20;
-	char szAwards[128];
+	char szAwards[256];
 	m_iAwardsRowHeight = 0;
 	m_iAwardsExtraWidth = 0;
 	if ( GetAwardsText( szAwards, sizeof( szAwards ) ) )

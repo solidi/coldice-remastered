@@ -277,17 +277,20 @@ void ScorePanel::Update()
 {
 	int i;
 
-	// Set the title
+	// Set the title (VGUI1 draws Windows-1251; the server, mode and award names are UTF-8)
 	char sz[MAX_SERVERNAME_LENGTH + 32 + 32];
-	sprintf(sz, "%s | %s | %s", GetServerName(), GetGameName(), GetMapName() );
+	snprintf(sz, sizeof(sz), "%s | %s | %s", GetServerName(), GetGameName(), GetMapName() );
+	sz[sizeof(sz) - 1] = 0;
+	Utf8ToVgui(sz);
 	int r, g, b;
 	UnpackRGB(r, g, b, HudColor());
 	m_TitleLabel.setFgColor( r, g, b, 0 );
 	m_TitleLabel.setText(sz);
 
 	// Awards row: title font when it fits, otherwise the small scoreboard font.
-	char szAwards[128];
+	char szAwards[256];
 	gHUD.m_Scoreboard.GetAwardsText( szAwards, sizeof( szAwards ) );
+	Utf8ToVgui( szAwards );
 	{
 		CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
 		Font *pFont = pSchemes->getFont( pSchemes->getSchemeHandle( "Scoreboard Title Text" ) );
