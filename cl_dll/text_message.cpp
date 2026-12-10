@@ -83,15 +83,15 @@ void CHudTextMessage::SetCenterPrint( const char *text )
 	CenterPrint( "" );
 }
 
-int CHudTextMessage::Draw( float flTime )
+void CHudTextMessage::DrawCenterPrint( float flTime )
 {
 	if ( !m_szCenterPrint[0] )
-		return 1;
+		return;
 
 	if ( flTime >= m_flCenterPrintEnd || flTime < m_flCenterPrintEnd - 30.0f )
 	{
 		Reset();
-		return 1;
+		return;
 	}
 
 	int r, g, b;
@@ -120,8 +120,6 @@ int CHudTextMessage::Draw( float flTime )
 			gHUD.DrawHudString( ( ScreenWidth - width ) / 2, y, ScreenWidth, line, r, g, b );
 		y += lineHeight;
 	}
-
-	return 1;
 }
 
 // Searches through the string for any msg names (indicated by a '#')

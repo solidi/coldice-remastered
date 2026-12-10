@@ -379,6 +379,8 @@ int CHud :: Redraw( float flTime, int intermission )
 		}
 	}
 
+	m_TextMessage.DrawCenterPrint(flTime);
+
 	if (MutatorEnabled(MUTATOR_MIRROR) && !g_iUser1)
 		Mirror();
 

@@ -511,9 +511,11 @@ public:
 
 	// The engine center print lays out one glyph per byte, which breaks UTF-8 text.
 	// Center prints with non-ASCII bytes are drawn here instead (UTF-8 aware HUD font).
+	// CHud::Redraw calls DrawCenterPrint outside the HUD visibility gates (hud_draw 0,
+	// HIDEHUD_ALL, No HUD), because the engine's center print ignores them too.
 	int VidInit( void );
 	void Reset( void );
-	int Draw( float flTime );
+	void DrawCenterPrint( float flTime );
 	void SetCenterPrint( const char *text );
 
 private:
