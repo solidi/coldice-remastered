@@ -165,10 +165,7 @@ int CHudBanner::Draw(float fTime)
 	// Draw subtitle text (centered, below title)
 	if (m_szSubtitle[0] != '\0')
 	{
-		int subtitleWidth = 0;
-		for (const char *p = m_szSubtitle; *p; p++)
-			if (((unsigned char)*p & 0xC0) != 0x80) // count UTF-8 characters, not continuation bytes
-				subtitleWidth += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
+		int subtitleWidth = gHUD.HudStringWidth(m_szSubtitle);
 		
 		int subtitleX = (ScreenWidth - subtitleWidth) / 2;
 		int subtitleY = titleY + 24;  // 8 pixels below title

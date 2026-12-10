@@ -94,11 +94,10 @@ int CHudMOTD :: Draw( float fTime )
 	char *ch = m_szMOTD;
 	while ( *ch )
 	{
-		int line_length = 0;  // count the length of the current line
 		char *next_line;
 		for ( next_line = ch; *next_line != '\n' && *next_line != 0; next_line++ )
-			if ( ((unsigned char)*next_line & 0xC0) != 0x80 ) // count UTF-8 characters, not continuation bytes
-				line_length += gHUD.m_scrinfo.charWidths[ (unsigned char)*next_line ];
+			;
+		int line_length = gHUD.HudStringWidth( ch, next_line - ch );  // width of the current line
 		char *top = next_line;
 		if ( *top == '\n' )
 			*top = 0;

@@ -105,19 +105,15 @@ void CHudTextMessage::DrawCenterPrint( float flTime )
 	char line[256];
 	for ( const char *p = m_szCenterPrint; *p; )
 	{
-		int n = 0, width = 0;
+		int n = 0;
 		for ( ; *p && *p != '\n' && n < (int)sizeof( line ) - 1; p++ )
-		{
 			line[n++] = *p;
-			if ( ( (unsigned char)*p & 0xC0 ) != 0x80 ) // count UTF-8 characters, not continuation bytes
-				width += gHUD.m_scrinfo.charWidths[(unsigned char)*p];
-		}
 		line[n] = 0;
 		if ( *p == '\n' )
 			p++;
 
 		if ( n )
-			gHUD.DrawHudString( ( ScreenWidth - width ) / 2, y, ScreenWidth, line, r, g, b );
+			gHUD.DrawHudString( ( ScreenWidth - gHUD.HudStringWidth( line ) ) / 2, y, ScreenWidth, line, r, g, b );
 		y += lineHeight;
 	}
 }

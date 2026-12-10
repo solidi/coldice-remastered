@@ -493,6 +493,37 @@ int CHud :: DrawHudString(int xpos, int ypos, int iMaxX, char *szIt, int r, int 
 	return xpos + gEngfuncs.pfnDrawString( xpos, ypos, szIt, r, g, b);
 }
 
+// Width of the first iLength bytes (-1 = all) as DrawHudString draws them. ASCII uses the
+// screen-info widths. The engine font decodes UTF-8, which those per-byte widths cannot
+// measure, so other text is measured by drawing it, unlit, below the visible screen.
+int CHud :: HudStringWidth( const char *szString, int iLength )
+{
+	if ( !szString )
+		return 0;
+	if ( iLength < 0 )
+		iLength = strlen( szString );
+
+	int width = 0;
+	bool bAscii = true;
+	for ( int i = 0; i < iLength && szString[i]; i++ )
+	{
+		const unsigned char c = (unsigned char)szString[i];
+		if ( c >= 0x80 )
+			bAscii = false;
+		if ( ( c & 0xC0 ) != 0x80 )
+			width += m_scrinfo.charWidths[c];
+	}
+	if ( bAscii )
+		return width;
+
+	char szLine[512];
+	const int n = iLength < (int)sizeof( szLine ) - 1 ? iLength : (int)sizeof( szLine ) - 1;
+	memcpy( szLine, szString, n );
+	szLine[n] = 0;
+	const int measured = gEngfuncs.pfnDrawString( 0, ScreenHeight + 64, szLine, 0, 0, 0 );
+	return measured > 0 ? measured : width;
+}
+
 int CHud :: DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int r, int g, int b )
 {
 	char szString[32];
