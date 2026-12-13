@@ -2544,7 +2544,7 @@ static void InstantInsurrection(void)
 	// Grunts drop their MP5 or shotgun, which breaks weapon progression, loadout and weapon-count modes.
 	// Prop Hunt props and Shidden dealters are players to the grunts, who would shoot them and give them away.
 	if (!g_pGameRules->FAllowMonsters() || !InstantWeaponsAllowed() || g_pGameRules->IsPropHunt()
-		|| g_pGameRules->IsShidden() || targetCount == 0 || wanted <= 0)
+		|| g_pGameRules->IsShidden() || g_pGameRules->IsKickTheSnowball() || targetCount == 0 || wanted <= 0)
 	{
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", "Insurrection");
 		return;
