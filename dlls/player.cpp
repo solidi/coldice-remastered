@@ -353,7 +353,6 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 };	
 
 
-int giPrecacheGrunt = 0;
 int gmsgShake = 0;
 int gmsgFade = 0;
 int gmsgSelAmmo = 0;
@@ -7834,16 +7833,9 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse, BOOL m_iFromClient )
 	{
 	case 76:
 		{
-			if (!giPrecacheGrunt)
-			{
-				giPrecacheGrunt = 1;
-				ALERT(at_console, "You must now restart to use Grunt-o-matic.\n");
-			}
-			else
-			{
-				UTIL_MakeVectors( Vector( 0, pev->v_angle.y, 0 ) );
-				Create("monster_human_grunt", pev->origin + gpGlobals->v_forward * 128, pev->angles);
-			}
+			// W_Precache always precaches the grunt (insurrection instant mutator).
+			UTIL_MakeVectors( Vector( 0, pev->v_angle.y, 0 ) );
+			Create("monster_human_grunt", pev->origin + gpGlobals->v_forward * 128, pev->angles);
 			break;
 		}
 

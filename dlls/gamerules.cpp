@@ -23,7 +23,7 @@
 #include	"weapons.h"
 #include	"gamerules.h"
 #include	"teamplay_gamerules.h"
-#include	"skill.h"
+#include	"monsters.h"	// includes skill.h, which has no include guard
 #include	"game.h"
 #include	"items.h"
 #include	"gungame_gamerules.h"
@@ -2385,6 +2385,257 @@ static void InstantKaboom(void)
 	UTIL_LogPrintf("Instant mutator \"kaboom\" blew up %d \"func_breakable\" at %.2f\n", listed, gpGlobals->time);
 }
 
+static void ShuffleTargets(CBasePlayer **targets, int count)
+{
+	for (int i = count - 1; i > 0; i--)
+	{
+		const int j = RANDOM_LONG(0, i);
+		CBasePlayer *swap = targets[i];
+		targets[i] = targets[j];
+		targets[j] = swap;
+	}
+}
+
+#define FREEZER_WEAPON	"weapon_freezegun"
+
+// Half the targets (picked at random) are frozen for the full FREEZE_MAX_TIME, the other half get a freeze gun.
+// Freeze() never shatters; the next DMG_FREEZE hit stacks past FREEZE_SHATTER_TIME and does, until the ice thins.
+static void InstantFreezer(void)
+{
+	CBasePlayer *targets[MAX_INSTANT_TARGETS];
+	int count = 0;
+
+	// The ice shell would give away Prop Hunt props and Shidden's translucent dealters.
+	if (InstantWeaponsAllowed() && !g_pGameRules->IsPropHunt() && !g_pGameRules->IsShidden())
+	{
+		for (int i = 1; i <= gpGlobals->maxClients && count < MAX_INSTANT_TARGETS; i++)
+		{
+			CBasePlayer *pl = (CBasePlayer *)UTIL_PlayerByIndex(i);
+			if (IsInstantTarget(pl))
+				targets[count++] = pl;
+		}
+	}
+
+	ShuffleTargets(targets, count);
+	// An odd player out lands on a random side.
+	const int frozenCount = count / 2 + ((count & 1) ? RANDOM_LONG(0, 1) : 0);
+
+	// NULL attacker: spawn protection, god mode and JvS Jesus still refuse the freeze.
+	int canFreeze = 0, canArm = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (i < frozenCount)
+			canFreeze += targets[i]->CanIceFreeze(NULL) ? 1 : 0;
+		else
+			canArm += g_pGameRules->CanHaveNamedItem(targets[i], FREEZER_WEAPON) ? 1 : 0;
+	}
+
+	if (canFreeze == 0 || canArm == 0)
+	{
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", "Freezer");
+		return;
+	}
+
+	for (int i = 0; i < count; i++)
+	{
+		CBasePlayer *pl = targets[i];
+		if (i < frozenCount)
+		{
+			if (!pl->CanIceFreeze(NULL))
+				continue;
+
+			if (pl->FreezeTimeLeft() < 5 * FREEZE_TICK)
+				EMIT_SOUND(ENT(pl->pev), CHAN_BODY, "freezing.wav", 1, ATTN_NORM);
+
+			pl->Freeze(FREEZE_MAX_TIME, FALSE, FREEZE_ICE_COLOR, FREEZE_SHELL_MAX);
+			UTIL_ScreenFade(pl, Vector(0, 113, 230), 1, 2, 128, 0);
+		}
+		else if (g_pGameRules->CanHaveNamedItem(pl, FREEZER_WEAPON))
+		{
+			pl->GiveNamedItem(FREEZER_WEAPON);
+			pl->SelectItem(FREEZER_WEAPON);
+		}
+	}
+
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Freezer");
+}
+
+#define INSURRECTION_MIN_GRUNTS		3
+#define INSURRECTION_MAX_GRUNTS		6
+#define INSURRECTION_MAX_ALIVE		12		// across repeated insurrections
+#define INSURRECTION_TELEFRAG_RADIUS	64		// same as a player spawning on an occupied spot
+
+// hgrunt.cpp pev->weapons bits
+#define INSURRECTION_GRUNT_MP5		(( 1 << 0 ) | ( 1 << 1 ))	// HGRUNT_9MMAR | HGRUNT_HANDGRENADE
+#define INSURRECTION_GRUNT_SHOTGUN	(( 1 << 3 ) | ( 1 << 1 ))	// HGRUNT_SHOTGUN | HGRUNT_HANDGRENADE
+
+static BOOL IsInsurrectionBystander(CBaseEntity *pEntity)
+{
+	if (!pEntity || !pEntity->IsAlive())
+		return FALSE;
+
+	if (pEntity->IsPlayer())
+		return !pEntity->pev->iuser1 && !((CBasePlayer *)pEntity)->IsSpectator();
+
+	return FBitSet(pEntity->pev->flags, FL_MONSTER) ? TRUE : FALSE;
+}
+
+static BOOL IsInsurrectionSpotClear(CBaseEntity *pSpot)
+{
+	CBaseEntity *pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityInSphere(pEntity, pSpot->pev->origin, INSURRECTION_TELEFRAG_RADIUS)) != NULL)
+	{
+		if (IsInsurrectionBystander(pEntity))
+			return FALSE;
+	}
+
+	return TRUE;
+}
+
+static CBasePlayer *NearestInstantTarget(const Vector &vecOrigin)
+{
+	CBasePlayer *pNearest = NULL;
+	float flNearest = 0;
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		CBasePlayer *pl = (CBasePlayer *)UTIL_PlayerByIndex(i);
+		if (!IsInstantTarget(pl))
+			continue;
+
+		const float flDist = (pl->pev->origin - vecOrigin).Length();
+		if (!pNearest || flDist < flNearest)
+		{
+			pNearest = pl;
+			flNearest = flDist;
+		}
+	}
+
+	return pNearest;
+}
+
+// Human grunts storm the deathmatch spawn points, telefragging whoever stands on one, and hunt the nearest player.
+static void InstantInsurrection(void)
+{
+	int alive = 0;
+	edict_t *pEdict = FIND_ENTITY_BY_STRING(NULL, "message", INSURRECTION_TAG);
+	while (!FNullEnt(pEdict))
+	{
+		if (pEdict->v.deadflag == DEAD_NO && !FBitSet(pEdict->v.flags, FL_KILLME))
+			alive++;
+		pEdict = FIND_ENTITY_BY_STRING(pEdict, "message", INSURRECTION_TAG);
+	}
+
+	CBaseEntity *spots[64];
+	int spotCount = 0;
+	CBaseEntity *pSpot = NULL;
+	while (spotCount < (int)ARRAYSIZE(spots) && (pSpot = UTIL_FindEntityByClassname(pSpot, "info_player_deathmatch")) != NULL)
+		spots[spotCount++] = pSpot;
+
+	int targetCount = 0;
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		if (IsInstantTarget(UTIL_PlayerByIndex(i)))
+			targetCount++;
+	}
+
+	int wanted = fmin(fmax(targetCount, INSURRECTION_MIN_GRUNTS), INSURRECTION_MAX_GRUNTS);
+	wanted = fmin(wanted, fmin(spotCount, INSURRECTION_MAX_ALIVE - alive));
+
+	// Grunts drop their MP5 or shotgun, which breaks weapon progression, loadout and weapon-count modes.
+	// Prop Hunt props and Shidden dealters are players to the grunts, who would shoot them and give them away.
+	if (!g_pGameRules->FAllowMonsters() || !InstantWeaponsAllowed() || g_pGameRules->IsPropHunt()
+		|| g_pGameRules->IsShidden() || g_pGameRules->IsKickTheSnowball() || targetCount == 0 || wanted <= 0)
+	{
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", "Insurrection");
+		return;
+	}
+
+	// Clear spots first, like a spawning player; only when they run out are the occupied ones telefragged.
+	for (int i = 0; i < spotCount; i++)
+	{
+		const int j = RANDOM_LONG(i, spotCount - 1);
+		CBaseEntity *swap = spots[i];
+		spots[i] = spots[j];
+		spots[j] = swap;
+	}
+
+	int clearCount = 0;
+	for (int i = 0; i < spotCount; i++)
+	{
+		if (IsInsurrectionSpotClear(spots[i]))
+		{
+			CBaseEntity *swap = spots[clearCount];
+			spots[clearCount++] = spots[i];
+			spots[i] = swap;
+		}
+	}
+
+	CBaseEntity *created[INSURRECTION_MAX_GRUNTS];
+	int createdCount = 0;
+	for (int i = 0; i < wanted; i++)
+	{
+		edict_t *pent = CREATE_NAMED_ENTITY(MAKE_STRING("monster_human_grunt"));
+		if (FNullEnt(pent))
+			continue;
+
+		CBaseEntity *pGrunt = CBaseEntity::Instance(pent);
+		pGrunt->pev->origin = spots[i]->pev->origin;
+		pGrunt->pev->angles = spots[i]->pev->angles;
+		pGrunt->pev->weapons = RANDOM_LONG(0, 1) ? INSURRECTION_GRUNT_MP5 : INSURRECTION_GRUNT_SHOTGUN;
+		pGrunt->pev->message = MAKE_STRING(INSURRECTION_TAG);
+		SetBits(pGrunt->pev->spawnflags, SF_MONSTER_FADECORPSE);
+
+		// Refused by sv_disallowlist or the mode: nothing else frees an edict spawned outside the map load.
+		if (DispatchSpawn(pent) == -1 || FBitSet(pGrunt->pev->flags, FL_KILLME))
+		{
+			REMOVE_ENTITY(pent);
+			continue;
+		}
+
+		created[createdCount++] = pGrunt;
+
+		CBaseEntity *pEntity = NULL;
+		while ((pEntity = UTIL_FindEntityInSphere(pEntity, spots[i]->pev->origin, INSURRECTION_TELEFRAG_RADIUS)) != NULL)
+		{
+			if (pEntity == pGrunt || !IsInsurrectionBystander(pEntity))
+				continue;
+
+			BOOL sameWave = FALSE;
+			for (int k = 0; k < createdCount && !sameWave; k++)
+				sameWave = (created[k] == pEntity);
+			if (sameWave)
+				continue;
+
+			ClearMultiDamage();
+			pEntity->pev->health = 0; // without this, player can walk as a ghost.
+			if (pEntity->IsPlayer())
+				((CBasePlayer *)pEntity)->Killed(pGrunt->pev, VARS(INDEXENT(0)), GIB_ALWAYS);
+			else
+				pEntity->Killed(pGrunt->pev, GIB_ALWAYS);
+		}
+
+		// MonsterInit has run; StartMonster (0.1 s later) keeps this, so the grunt goes looking for the player.
+		CBasePlayer *pTarget = NearestInstantTarget(pGrunt->pev->origin);
+		CBaseMonster *pMonster = pGrunt->MyMonsterPointer();
+		if (pTarget && pMonster)
+		{
+			pMonster->m_hEnemy = pTarget;
+			pMonster->m_vecEnemyLKP = pTarget->pev->origin;
+			pMonster->SetConditions(bits_COND_NEW_ENEMY);
+			pMonster->m_IdealMonsterState = MONSTERSTATE_COMBAT;
+		}
+	}
+
+	if (createdCount == 0)
+	{
+		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_NothingAllowedHere", "Insurrection");
+		return;
+	}
+
+	UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_Insurrection");
+	UTIL_LogPrintf("Instant mutator \"insurrection\" spawned %d \"monster_human_grunt\" at %.2f\n", createdCount, gpGlobals->time);
+}
+
 // Operators type these values into sv_addinstantmutator. Keep them in ASCII order of the trailing names
 // (the names in server_commands.txt); a new instant goes in its alphabetical place and every later value shifts.
 enum instant_mutator_e
@@ -2401,37 +2652,39 @@ enum instant_mutator_e
 	INSTANT_DRY_FIRE = 9,				// dryfire
 	INSTANT_DUAL_WIELD = 10,			// dualwield
 	INSTANT_EXTRA_AMMO = 11,			// extra ammo
-	INSTANT_HOT_POTATO = 12,			// hot potato
-	INSTANT_HOTFINGERS = 13,			// hotfingers
-	INSTANT_HUMAN_ASSASSIN = 14,		// human assassin
-	INSTANT_KABOOM = 15,				// kaboom
-	INSTANT_KNIFE_VOLLEY = 16,			// knifevolley
-	INSTANT_LONG_JUMP = 17,				// longjump
-	INSTANT_MAX_AMMO = 18,				// maxammo
-	INSTANT_NICE = 19,					// nice
-	INSTANT_NO_ARMOR = 20,				// noarmor
-	INSTANT_NOTHING = 21,				// nothing
-	INSTANT_NUKE_PARTY = 22,			// nukeparty
-	INSTANT_PASS_IT_LEFT = 23,			// passitleft
-	INSTANT_PET_CHUMTOAD = 24,			// pet chumtoad
-	INSTANT_PET_SNARK = 25,				// pet snark
-	INSTANT_PIPE_VOLLEY = 26,			// pipevolley
-	INSTANT_PROX_PARTY = 27,			// proxparty
-	INSTANT_RANDOM_DAMAGE = 28,			// random damage
-	INSTANT_RANDOM_AMMO = 29,			// randomammo
-	INSTANT_RANDOM_ITEM = 30,			// randomitem
-	INSTANT_RANDOM_RUNE = 31,			// randomrune
-	INSTANT_RANDOM_WEAPON = 32,			// randomweapon
-	INSTANT_REMOVE_FUNC = 33,			// remove func_*
-	INSTANT_ROBIN_HOOD = 34,			// robinhood
-	INSTANT_ROULETTE = 35,				// roulette
-	INSTANT_RUNE_BURST = 36,			// runeburst
-	INSTANT_RUNE_SHUFFLE = 37,			// runeshuffle
-	INSTANT_SIX_SEVEN = 38,				// six seven
-	INSTANT_SWAP_HEALTH_ARMOR = 39,		// swap health and armor
-	INSTANT_TRIPMINE = 40,				// tripmine
-	INSTANT_UNARM = 41,					// unarm
-	INSTANT_WRENCH_VOLLEY = 42,			// wrenchvolley
+	INSTANT_FREEZER = 12,				// freezer
+	INSTANT_HOT_POTATO = 13,			// hot potato
+	INSTANT_HOTFINGERS = 14,			// hotfingers
+	INSTANT_HUMAN_ASSASSIN = 15,		// human assassin
+	INSTANT_INSURRECTION = 16,			// insurrection
+	INSTANT_KABOOM = 17,				// kaboom
+	INSTANT_KNIFE_VOLLEY = 18,			// knifevolley
+	INSTANT_LONG_JUMP = 19,				// longjump
+	INSTANT_MAX_AMMO = 20,				// maxammo
+	INSTANT_NICE = 21,					// nice
+	INSTANT_NO_ARMOR = 22,				// noarmor
+	INSTANT_NOTHING = 23,				// nothing
+	INSTANT_NUKE_PARTY = 24,			// nukeparty
+	INSTANT_PASS_IT_LEFT = 25,			// passitleft
+	INSTANT_PET_CHUMTOAD = 26,			// pet chumtoad
+	INSTANT_PET_SNARK = 27,				// pet snark
+	INSTANT_PIPE_VOLLEY = 28,			// pipevolley
+	INSTANT_PROX_PARTY = 29,			// proxparty
+	INSTANT_RANDOM_DAMAGE = 30,			// random damage
+	INSTANT_RANDOM_AMMO = 31,			// randomammo
+	INSTANT_RANDOM_ITEM = 32,			// randomitem
+	INSTANT_RANDOM_RUNE = 33,			// randomrune
+	INSTANT_RANDOM_WEAPON = 34,			// randomweapon
+	INSTANT_REMOVE_FUNC = 35,			// remove func_*
+	INSTANT_ROBIN_HOOD = 36,			// robinhood
+	INSTANT_ROULETTE = 37,				// roulette
+	INSTANT_RUNE_BURST = 38,			// runeburst
+	INSTANT_RUNE_SHUFFLE = 39,			// runeshuffle
+	INSTANT_SIX_SEVEN = 40,				// six seven
+	INSTANT_SWAP_HEALTH_ARMOR = 41,		// swap health and armor
+	INSTANT_TRIPMINE = 42,				// tripmine
+	INSTANT_UNARM = 43,					// unarm
+	INSTANT_WRENCH_VOLLEY = 44,			// wrenchvolley
 	INSTANT_MUTATOR_COUNT
 };
 
@@ -2572,6 +2825,9 @@ void CGameRules::AddInstantMutator(int index)
 			}
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_ExtraAmmo");
 			break;
+		case INSTANT_FREEZER:
+			InstantFreezer();
+			break;
 		case INSTANT_HOT_POTATO:
 			for (int i = 1; i <= gpGlobals->maxClients; ++i)
 			{
@@ -2628,6 +2884,9 @@ void CGameRules::AddInstantMutator(int index)
 				}
 			}
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_Mut_HumanAssassin");
+			break;
+		case INSTANT_INSURRECTION:
+			InstantInsurrection();
 			break;
 		case INSTANT_KABOOM:
 			InstantKaboom();
