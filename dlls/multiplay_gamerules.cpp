@@ -2059,6 +2059,14 @@ void CHalfLifeMultiplay::RemoveAndFillItems( void )
 		}
 	}
 
+	// Insurrection grunts would otherwise camp the spawn points into the next round.
+	edict_t *pInsurgent = FIND_ENTITY_BY_STRING(NULL, "message", INSURRECTION_TAG);
+	while (!FNullEnt(pInsurgent))
+	{
+		UTIL_Remove(CBaseEntity::Instance(pInsurgent));
+		pInsurgent = FIND_ENTITY_BY_STRING(pInsurgent, "message", INSURRECTION_TAG);
+	}
+
 	const char *pRechargeThese[] =
 	{
 		"func_recharge",

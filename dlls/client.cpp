@@ -62,7 +62,6 @@ extern DLL_GLOBAL int		g_iSkillLevel;
 extern DLL_GLOBAL ULONG		g_ulFrameCount;
 
 extern void CopyToBodyQue(entvars_t* pev);
-extern int giPrecacheGrunt;
 extern int gmsgSayText;
 extern int gmsgStatusIcon;
 
@@ -2994,9 +2993,6 @@ void ClientPrecache( void )
 
 	PRECACHE_SOUND("heaven.wav");
 	PRECACHE_SOUND("odetojoy.wav");
-
-	if (giPrecacheGrunt)
-		UTIL_PrecacheOther("monster_human_grunt");
 
 	PRECACHE_SOUND("slide_on_gravel.wav");
 }

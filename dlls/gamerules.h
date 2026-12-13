@@ -676,6 +676,9 @@ extern CGameRules*	g_pGameRules;
 #define MAX_MUTATORS MUTATOR_XRAY
 extern const char *g_szMutators[MAX_MUTATORS];
 
+// pev->message of the grunts the insurrection instant mutator spawns; RemoveAndFillItems clears them between rounds.
+#define INSURRECTION_TAG "insurrection"
+
 // Dynamic server map list, parsed from mapcycle.txt at runtime.
 // Each entry has a name and a size class (0=small, 1=medium, 2=large, 3=mega).
 // Maps are stored alphabetically. RANDOM is not stored here; clients append it
