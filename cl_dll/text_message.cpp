@@ -262,25 +262,54 @@ const char *CHudTextMessage::LookupText( const char *msg_name, const char *fallb
 	return dst;
 }
 
+// The CI_VguiCharset entry of the mounted titles.txt picks the VGUI1 charset: "latin"
+// (German, Spanish overlays) keeps the stock Latin-1 glyphs of the bitmap fonts, anything
+// else (English, Russian) gets Cyrillic in cells C0-FF. Not cached until titles.txt answers.
+bool VguiCharsetIsLatin( void )
+{
+	static int iLatin = -1;
+	if ( iLatin < 0 )
+	{
+		client_textmessage_t *clmsg = TextMessageGet( "CI_VguiCharset" );
+		if ( !clmsg || !clmsg->pMessage )
+			return false;
+		iLatin = !strncmp( clmsg->pMessage, "latin", 5 ) ? 1 : 0;
+	}
+	return iLatin == 1;
+}
+
 // VGUI1 lays out and draws text one glyph per byte with engine-side widths, so a
 // two-byte UTF-8 letter leaves a letter-wide gap. VGUI1 text is therefore converted
-// to Windows-1251 (А-я = 0xC0-0xFF, Ё = 0xA8, ё = 0xB8); the VGUI1 bitmap fonts carry
-// Cyrillic in those cells (cyrillic_glyphs.cpp). The HUD, chat and console keep UTF-8.
-// Other multi-byte UTF-8 characters become '?'; bytes that are not valid UTF-8 are kept.
+// to one byte per letter: Windows-1251 (А-я = 0xC0-0xFF, Ё = 0xA8, ё = 0xB8) when the
+// bitmap fonts carry Cyrillic in those cells (cyrillic_glyphs.cpp), or Latin-1/Windows-1252
+// (U+00A0-U+00FF, e.g. ä ß ñ ¿) with the stock fonts (VguiCharsetIsLatin). The HUD, chat
+// and console keep UTF-8. Other multi-byte UTF-8 characters become '?'; bytes that are
+// not valid UTF-8 are kept.
 char *Utf8ToVgui( char *text )
 {
 	if ( !text )
 		return text;
 
+	const bool latin = VguiCharsetIsLatin();
 	unsigned char *src = (unsigned char *)text, *dst = (unsigned char *)text;
 	while ( *src )
 	{
 		unsigned char c = src[0], c1 = src[1];
-		if ( c == 0xD0 && c1 >= 0x90 && c1 <= 0xBF ) { *dst++ = (unsigned char)( 0xC0 + c1 - 0x90 ); src += 2; }
-		else if ( c == 0xD1 && c1 >= 0x80 && c1 <= 0x8F ) { *dst++ = (unsigned char)( 0xF0 + c1 - 0x80 ); src += 2; }
-		else if ( c == 0xD0 && c1 == 0x81 ) { *dst++ = 0xA8; src += 2; }
-		else if ( c == 0xD1 && c1 == 0x91 ) { *dst++ = 0xB8; src += 2; }
-		else if ( c >= 0xC2 && c <= 0xF4 && ( c1 & 0xC0 ) == 0x80 )
+		if ( latin )
+		{
+			if ( ( c == 0xC2 && c1 >= 0xA0 && c1 <= 0xBF ) || ( c == 0xC3 && c1 >= 0x80 && c1 <= 0xBF ) )
+			{
+				*dst++ = (unsigned char)( ( ( c & 0x03 ) << 6 ) | ( c1 & 0x3F ) );
+				src += 2;
+				continue;
+			}
+		}
+		else if ( c == 0xD0 && c1 >= 0x90 && c1 <= 0xBF ) { *dst++ = (unsigned char)( 0xC0 + c1 - 0x90 ); src += 2; continue; }
+		else if ( c == 0xD1 && c1 >= 0x80 && c1 <= 0x8F ) { *dst++ = (unsigned char)( 0xF0 + c1 - 0x80 ); src += 2; continue; }
+		else if ( c == 0xD0 && c1 == 0x81 ) { *dst++ = 0xA8; src += 2; continue; }
+		else if ( c == 0xD1 && c1 == 0x91 ) { *dst++ = 0xB8; src += 2; continue; }
+
+		if ( c >= 0xC2 && c <= 0xF4 && ( c1 & 0xC0 ) == 0x80 )
 		{
 			int len = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2, i = 1;
 			while ( i < len && ( src[i] & 0xC0 ) == 0x80 )
