@@ -168,7 +168,11 @@ CVoteMutatorPanel::CVoteMutatorPanel(int iTrans, int iRemoveMe, int x,int y,int 
 		//pSchemes->getFgColor( hClassWindowText, sr, sg, sb, sa );
 		pSubtitle->setFgColor( sr, sg, sb, sa );
 		pSubtitle->setBgColor( 0, 0, 0, 255 );
-		pSubtitle->setText( sMutators[i].description );
+		// CI_MD_<name> in titles.txt, keyed by name because mutator IDs are renumbered;
+		// sMutators keeps the English fallback.
+		char szDescToken[64];
+		snprintf( szDescToken, sizeof( szDescToken ), "CI_MD_%s", sMutators[i].name );
+		pSubtitle->setText( CHudTextMessage::VguiLine( szDescToken, sMutators[i].description ) );
 		pSubtitle->addInputSignal( new CHandler_MenuWheelForward(this) );
 
 		// Synthetic slots injected right after CHAOS.
