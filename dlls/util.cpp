@@ -992,6 +992,30 @@ char *UTIL_dtos4( int d )
 	return buf;
 }
 
+// gmsgObjective text: "#O_<Key>" plus up to four parameters, each after OBJ_PARAM_SEP. The
+// client fills the %s slots of the key's template from objectives.txt in its own language
+// (cl_dll/objective.cpp). A parameter that starts with '#' is a key itself. Results rotate
+// through four buffers, so a few can be held at once (e.g. a title and a detail line).
+const char *UTIL_ObjStr( const char *key, const char *p1, const char *p2, const char *p3, const char *p4 )
+{
+	static char buf[4][192];
+	static int next = 0;
+	char *out = buf[next];
+	next = ( next + 1 ) % 4;
+
+	const char *params[4] = { p1, p2, p3, p4 };
+	int len = snprintf( out, sizeof( buf[0] ), "%s", key ? key : "" );
+	for ( int i = 0; i < 4 && params[i] && len < (int)sizeof( buf[0] ) - 1; i++ )
+	{
+		int n = snprintf( out + len, sizeof( buf[0] ) - len, "%c%s", OBJ_PARAM_SEP, params[i] );
+		if ( n < 0 )
+			break;
+		len += n;
+	}
+	out[sizeof( buf[0] ) - 1] = '\0';
+	return out;
+}
+
 void UTIL_ShowMessage( const char *pString, CBaseEntity *pEntity )
 {
 	if ( !pEntity || !pEntity->IsNetClient() )

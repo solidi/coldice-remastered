@@ -259,8 +259,8 @@ void CHalfLifeTeamplay::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Teamplay");
-			WRITE_STRING("Select an option");
+			WRITE_STRING("#O_Teamplay");
+			WRITE_STRING("#O_SelectAnOption");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -319,8 +319,8 @@ void CHalfLifeTeamplay::ChangePlayerTeam( CBasePlayer *pPlayer, const char *pTea
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Teamplay");
-			WRITE_STRING(UTIL_VarArgs("Don't hurt %s", pPlayer->m_szTeamName));
+			WRITE_STRING("#O_Teamplay");
+			WRITE_STRING(UTIL_ObjStr("#O_DonTHurt", pPlayer->m_szTeamName));
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -363,8 +363,8 @@ void CHalfLifeTeamplay::PlayerSpawn( CBasePlayer *pPlayer )
 		if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Teamplay");
-				WRITE_STRING(UTIL_VarArgs("Don't hurt %s", pPlayer->m_szTeamName));
+				WRITE_STRING("#O_Teamplay");
+				WRITE_STRING(UTIL_ObjStr("#O_DonTHurt", pPlayer->m_szTeamName));
 				WRITE_BYTE(0);
 				WRITE_STRING("");
 			MESSAGE_END();

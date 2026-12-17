@@ -480,10 +480,10 @@ void CHalfLifePropHunt::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
 				"#CI_ScoredTheMostPoints", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Prophunt Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iPropsRemain ? "Props" : "Hunters"));
+				WRITE_STRING("#O_ProphuntCompleted");
+				WRITE_STRING((m_iPropsRemain) ? "#O_PropsWin" : "#O_HuntersWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s scored the most points!\n", STRING(highballer->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_ScoredTheMostPoints", STRING(highballer->pev->netname)));
 			MESSAGE_END();
 
 			DisplayWinnersGoods( highballer );
@@ -507,10 +507,10 @@ void CHalfLifePropHunt::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[PropHunt]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Prophunt Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iPropsRemain ? "Props" : "Hunters"));
+				WRITE_STRING("#O_ProphuntCompleted");
+				WRITE_STRING((m_iPropsRemain) ? "#O_PropsWin" : "#O_HuntersWin");
 				WRITE_BYTE(0);
-				WRITE_STRING("Numerous victors!");
+				WRITE_STRING("#O_NumerousVictors");
 			MESSAGE_END();
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_CLAPPING);
@@ -522,10 +522,10 @@ void CHalfLifePropHunt::DetermineWinner( void )
 		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[PropHunt]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Prophunt Completed!");
+			WRITE_STRING("#O_ProphuntCompleted");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING("No one has won!");
+			WRITE_STRING("#O_NoOneHasWon");
 		MESSAGE_END();
 	}
 }
@@ -675,13 +675,13 @@ void CHalfLifePropHunt::Think( void )
 							if (hunters_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Hide!");
-									WRITE_STRING(UTIL_VarArgs("Hunters alive: %d", hunters_left));
+									WRITE_STRING("#O_Hide");
+									WRITE_STRING(UTIL_ObjStr("#O_HuntersAlive", UTIL_dtos1(hunters_left)));
 									WRITE_BYTE(m_iHuntersStarted > 0
 										? (int)(float(hunters_left) / float(m_iHuntersStarted) * 100.0f)
 										: 0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -689,11 +689,11 @@ void CHalfLifePropHunt::Think( void )
 							else if (hunters_left == 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Hide!");
-									WRITE_STRING("Wait out til time runs out!");
+									WRITE_STRING("#O_Hide");
+									WRITE_STRING("#O_WaitOutTilTimeRunsOut");
 									WRITE_BYTE(0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -701,13 +701,13 @@ void CHalfLifePropHunt::Think( void )
 							else
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Props hid well!");
+									WRITE_STRING("#O_PropsHidWell");
 									WRITE_STRING("");
 									WRITE_BYTE(0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Props win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_PropsWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
-										WRITE_STRING("Props win round!");
+										WRITE_STRING("#O_PropsWinRound");
 								MESSAGE_END();
 							}
 						}
@@ -716,13 +716,13 @@ void CHalfLifePropHunt::Think( void )
 							if (props_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Hunt the props!");
-									WRITE_STRING(UTIL_VarArgs("Props remain: %d", props_left));
+									WRITE_STRING("#O_HuntTheProps");
+									WRITE_STRING(UTIL_ObjStr("#O_PropsRemain", UTIL_dtos1(props_left)));
 									WRITE_BYTE(m_iPropsStarted > 0
 										? (int)(float(props_left) / float(m_iPropsStarted) * 100.0f)
 										: 0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -732,13 +732,13 @@ void CHalfLifePropHunt::Think( void )
 								if (props_left > 0)
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("Find props!");
-										WRITE_STRING(UTIL_VarArgs("Props remain: %d", props_left));
+										WRITE_STRING("#O_FindProps");
+										WRITE_STRING(UTIL_ObjStr("#O_PropsRemain", UTIL_dtos1(props_left)));
 										WRITE_BYTE(m_iPropsStarted > 0
 											? (int)(float(props_left) / float(m_iPropsStarted) * 100.0f)
 											: 0);
 										if (roundlimit.value > 0)
-											WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+											WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 										else
 											WRITE_STRING("");
 									MESSAGE_END();
@@ -746,13 +746,13 @@ void CHalfLifePropHunt::Think( void )
 								else
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("Props removed!");
+										WRITE_STRING("#O_PropsRemoved");
 										WRITE_STRING("");
 										WRITE_BYTE(0);
 										if (roundlimit.value > 0)
-											WRITE_STRING(UTIL_VarArgs("Hunters win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+											WRITE_STRING(UTIL_ObjStr("#O_HuntersWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 										else
-											WRITE_STRING("Hunters win round!");
+											WRITE_STRING("#O_HuntersWinRound");
 									MESSAGE_END();
 								}
 							}
@@ -767,9 +767,9 @@ void CHalfLifePropHunt::Think( void )
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
 							if (m_iHuntersRemain >= 1 && m_iPropsRemain <= 0)
 							{
-								WRITE_STRING("Hunters have won!");
+								WRITE_STRING("#O_HuntersHaveWon");
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 								WRITE_BYTE(0);
@@ -777,9 +777,9 @@ void CHalfLifePropHunt::Think( void )
 							}
 							else if (m_iPropsRemain >= 1 && m_iHuntersRemain <= 0)
 							{
-								WRITE_STRING("Props have won!");
+								WRITE_STRING("#O_PropsHaveWon");
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 								WRITE_BYTE(0);
@@ -787,8 +787,8 @@ void CHalfLifePropHunt::Think( void )
 							}
 							else
 							{
-								WRITE_STRING(UTIL_VarArgs("Hunters left: %d", m_iHuntersRemain));
-								WRITE_STRING(UTIL_VarArgs("Props left: %d", m_iPropsRemain));
+								WRITE_STRING(UTIL_ObjStr("#O_HuntersLeft", UTIL_dtos1(m_iHuntersRemain)));
+								WRITE_STRING(UTIL_ObjStr("#O_PropsLeft", UTIL_dtos1(m_iPropsRemain)));
 								// Bar is attached to the "Props left" info line, so scale
 								// against the snapshot of props that started this round
 								// (captured during team balance).  Renders 100% at start.
@@ -796,7 +796,7 @@ void CHalfLifePropHunt::Think( void )
 									? (int)(float(m_iPropsRemain) / float(m_iPropsStarted) * 100.0f)
 									: 0);
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 							}
@@ -1024,11 +1024,11 @@ void CHalfLifePropHunt::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Prop Hunt");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_PropHunt");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -1070,11 +1070,11 @@ void CHalfLifePropHunt::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Prop Hunt");
+			WRITE_STRING("#O_PropHunt");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();

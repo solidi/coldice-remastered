@@ -260,8 +260,8 @@ void CHalfLifeGunGame::Think( void )
 					{
 						int result = (int)(((float)(m_iTopLevel + 1) / MAXLEVEL) * 100.0f);
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING("GunGame in progress");
-							WRITE_STRING(UTIL_VarArgs("Top level is %s [%d of %d]", g_WeaponId[m_iTopLevel], m_iTopLevel + 1, MAXLEVEL));
+							WRITE_STRING("#O_GunGameInProgress");
+							WRITE_STRING(UTIL_ObjStr("#O_TopLevelIsOf", g_WeaponId[m_iTopLevel], UTIL_dtos1(m_iTopLevel + 1), UTIL_dtos2(MAXLEVEL)));
 							WRITE_BYTE(result);
 							WRITE_STRING("");
 						MESSAGE_END();
@@ -274,10 +274,10 @@ void CHalfLifeGunGame::Think( void )
 					if (!FBitSet(plr->pev->flags, FL_FAKECLIENT))
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING("Get through your weapon list");
-							WRITE_STRING(UTIL_VarArgs("Your progress: %d of %d", plr->m_iRoundWins + 1, MAXLEVEL));
+							WRITE_STRING("#O_GetThroughYourWeaponList");
+							WRITE_STRING(UTIL_ObjStr("#O_YourProgressOf", UTIL_dtos1(plr->m_iRoundWins + 1), UTIL_dtos2(MAXLEVEL)));
 							WRITE_BYTE(result);
-							WRITE_STRING(UTIL_VarArgs("Next is %s", g_WeaponId[plr->m_iRoundWins+1]));
+							WRITE_STRING(UTIL_ObjStr("#O_NextIs", g_WeaponId[plr->m_iRoundWins+1]));
 						MESSAGE_END();
 					}
 				}
@@ -308,7 +308,7 @@ void CHalfLifeGunGame::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Gungame");
+			WRITE_STRING("#O_Gungame");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
@@ -551,10 +551,10 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 									plr->RemoveAllItems(FALSE);
 
 								MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("GunGame complete");
+									WRITE_STRING("#O_GunGameComplete");
 									WRITE_STRING("");
 									WRITE_BYTE(0);
-									WRITE_STRING(UTIL_VarArgs("The winner is %s!\n", STRING(pAttacker->pev->netname)));
+									WRITE_STRING(UTIL_ObjStr("#O_TheWinnerIs", STRING(pAttacker->pev->netname)));
 								MESSAGE_END();
 							}
 						}

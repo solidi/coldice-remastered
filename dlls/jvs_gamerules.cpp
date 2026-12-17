@@ -78,10 +78,10 @@ void CHalfLifeJesusVsSanta::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
 				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("JVS Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", pArmoredMan && pArmoredMan->IsAlive() ? "Jesus" : "Santas"));
+				WRITE_STRING("#O_JVSCompleted");
+				WRITE_STRING((pArmoredMan && pArmoredMan->IsAlive()) ? "#O_JesusWin" : "#O_SantasWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_DoledTheMostFrags", STRING(highballer->pev->netname)));
 			MESSAGE_END();
 
 			DisplayWinnersGoods( highballer );
@@ -105,10 +105,10 @@ void CHalfLifeJesusVsSanta::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[JvS]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("JVS Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", pArmoredMan && pArmoredMan->IsAlive() ? "Jesus" : "Santas"));
+				WRITE_STRING("#O_JVSCompleted");
+				WRITE_STRING((pArmoredMan && pArmoredMan->IsAlive()) ? "#O_JesusWin" : "#O_SantasWin");
 				WRITE_BYTE(0);
-				WRITE_STRING("Numerous victors!");
+				WRITE_STRING("#O_NumerousVictors");
 			MESSAGE_END();
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_CLAPPING);
@@ -120,10 +120,10 @@ void CHalfLifeJesusVsSanta::DetermineWinner( void )
 		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[JvS]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("JVS Completed!");
+			WRITE_STRING("#O_JVSCompleted");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING("No one has won!");
+			WRITE_STRING("#O_NoOneHasWon");
 		MESSAGE_END();
 	}
 }
@@ -190,11 +190,11 @@ void CHalfLifeJesusVsSanta::Think( void )
 					if ((clients_alive - 1) >= 1)
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING("Defeat all Santas");
-							WRITE_STRING(UTIL_VarArgs("Santas alive: %d", clients_alive - 1));
+							WRITE_STRING("#O_DefeatAllSantas");
+							WRITE_STRING(UTIL_ObjStr("#O_SantasAlive", UTIL_dtos1(clients_alive - 1)));
 							WRITE_BYTE(float(clients_alive - 1) / (m_iPlayersInGame - 1) * 100);
 							if (roundlimit.value > 0)
-								WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+								WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 							else
 								WRITE_STRING("");
 						MESSAGE_END();
@@ -205,13 +205,10 @@ void CHalfLifeJesusVsSanta::Think( void )
 					if (pArmoredMan && (clients_alive - 1) >= 1)
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING("Jesus vs Santa in progress");
-							WRITE_STRING(UTIL_VarArgs("Jesus: %s (%.0f/%.0f)\n",
-								STRING(pArmoredMan->pev->netname),
-								pArmoredMan->pev->health,
-								pArmoredMan->pev->armorvalue ));
+							WRITE_STRING("#O_JesusVsSantaInProgress");
+							WRITE_STRING(UTIL_ObjStr("#O_Jesus", STRING(pArmoredMan->pev->netname), UTIL_dtos1((int)((pArmoredMan->pev->health) + 0.5f)), UTIL_dtos2((int)((pArmoredMan->pev->armorvalue) + 0.5f))));
 							WRITE_BYTE((pArmoredMan->pev->health / pArmoredMan->pev->max_health) * 100);
-							WRITE_STRING(UTIL_VarArgs("Santas remain: %d", clients_alive - 1));
+							WRITE_STRING(UTIL_ObjStr("#O_SantasRemain", UTIL_dtos1(clients_alive - 1)));
 						MESSAGE_END();
 					}
 				}
@@ -220,11 +217,11 @@ void CHalfLifeJesusVsSanta::Think( void )
 					if (pArmoredMan && (clients_alive - 1) >= 1)
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING(UTIL_VarArgs("Defeat %s as Jesus", STRING(pArmoredMan->pev->netname)));
-							WRITE_STRING(UTIL_VarArgs("Santas remain: %d", clients_alive - 1));
+							WRITE_STRING(UTIL_ObjStr("#O_DefeatAsJesus", STRING(pArmoredMan->pev->netname)));
+							WRITE_STRING(UTIL_ObjStr("#O_SantasRemain", UTIL_dtos1(clients_alive - 1)));
 							WRITE_BYTE(float(clients_alive - 1) / (m_iPlayersInGame - 1) * 100);
 							if (roundlimit.value > 0)
-								WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+								WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 							else
 								WRITE_STRING("");
 						MESSAGE_END();
@@ -488,11 +485,11 @@ void CHalfLifeJesusVsSanta::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Jesus vs Santa");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_JesusVsSanta");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -518,9 +515,9 @@ void CHalfLifeJesusVsSanta::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Jesus vs Santa");
+			WRITE_STRING("#O_JesusVsSanta");
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 			WRITE_BYTE(0);

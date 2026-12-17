@@ -217,8 +217,8 @@ void CSkullCharm::SkullTouch( CBaseEntity *pOther )
 		if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Collect the skulls");
-				WRITE_STRING(UTIL_VarArgs("Your progress: %d of %d", myfrags, frags));
+				WRITE_STRING("#O_CollectTheSkulls");
+				WRITE_STRING(UTIL_ObjStr("#O_YourProgressOf", UTIL_dtos1(myfrags), UTIL_dtos2(frags)));
 				WRITE_BYTE(result);
 				WRITE_STRING("");
 			MESSAGE_END();
@@ -254,8 +254,8 @@ void CHalfLifeColdSkull::InitHUD( CBasePlayer *pPlayer )
 	{
 		int frags = fraglimit.value <= 0 ? 100 : fraglimit.value;
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Collect the skulls");
-			WRITE_STRING(UTIL_VarArgs("Skull limit is %d", frags));
+			WRITE_STRING("#O_CollectTheSkulls");
+			WRITE_STRING(UTIL_ObjStr("#O_SkullLimitIs", UTIL_dtos1(frags)));
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -282,8 +282,8 @@ void CHalfLifeColdSkull::PlayerSpawn( CBasePlayer* pPlayer )
 		int progress = pPlayer->m_iRoundWins;
 		int percent = fmin(fmax(0, (progress * 100) / frags), 100);
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Collect the skulls");
-			WRITE_STRING(UTIL_VarArgs("Your progress: %d of %d", progress, frags));
+			WRITE_STRING("#O_CollectTheSkulls");
+			WRITE_STRING(UTIL_ObjStr("#O_YourProgressOf", UTIL_dtos1(progress), UTIL_dtos2(frags)));
 			WRITE_BYTE(percent);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -387,8 +387,8 @@ void CHalfLifeColdSkull::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller,
 	if (!FBitSet(pVictim->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pVictim->edict());
-			WRITE_STRING("Collect the skulls");
-			WRITE_STRING(UTIL_VarArgs("Your progress: %d of %d", myfrags, frags));
+			WRITE_STRING("#O_CollectTheSkulls");
+			WRITE_STRING(UTIL_ObjStr("#O_YourProgressOf", UTIL_dtos1(myfrags), UTIL_dtos2(frags)));
 			WRITE_BYTE(result);
 			WRITE_STRING("");
 		MESSAGE_END();

@@ -191,11 +191,11 @@ void CHalfLifeLastManStanding::InitHUD( CBasePlayer *pPlayer )
 		if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Battle Royale");
-				WRITE_STRING(UTIL_VarArgs("You're on %s team", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+				WRITE_STRING("#O_BattleRoyale");
+				WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 				WRITE_BYTE(0);
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 			MESSAGE_END();
@@ -206,9 +206,9 @@ void CHalfLifeLastManStanding::InitHUD( CBasePlayer *pPlayer )
 		if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Battle Royale");
+				WRITE_STRING("#O_BattleRoyale");
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 				WRITE_BYTE(0);
@@ -477,21 +477,21 @@ void CHalfLifeLastManStanding::Think( void )
 				if (clients_alive > 1)
 				{
 					MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-						WRITE_STRING("Battle Royale");
+						WRITE_STRING("#O_BattleRoyale");
 						if (plr->pev->iuser1)
 						{
 							if (m_TeamBased)
 							{
-								WRITE_STRING(UTIL_VarArgs("Red left: %d", redTeam));
+								WRITE_STRING(UTIL_ObjStr("#O_RedLeft", UTIL_dtos1(redTeam)));
 								WRITE_BYTE(0);
-								WRITE_STRING(UTIL_VarArgs("Blue left: %d", blueTeam));
+								WRITE_STRING(UTIL_ObjStr("#O_BlueLeft", UTIL_dtos1(blueTeam)));
 							}
 							else
 							{
-								WRITE_STRING(UTIL_VarArgs("Players alive: %d", clients_alive));
+								WRITE_STRING(UTIL_ObjStr("#O_PlayersAlive", UTIL_dtos1(clients_alive)));
 								WRITE_BYTE(0);
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 							}
@@ -499,24 +499,24 @@ void CHalfLifeLastManStanding::Think( void )
 						else
 						{
 							if (m_TeamBased)
-								WRITE_STRING(UTIL_VarArgs("%s left: %d", plr->pev->fuser4 == TEAM_RED ? "Blue" : " Red", plr->pev->fuser4 == TEAM_RED ? blueTeam : redTeam));
+								WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? UTIL_ObjStr("#O_BlueLeft", UTIL_dtos1(plr->pev->fuser4 == TEAM_RED ? blueTeam : redTeam)) : UTIL_ObjStr("#O_RedLeft", UTIL_dtos1(plr->pev->fuser4 == TEAM_RED ? blueTeam : redTeam)));
 							else
-								WRITE_STRING(UTIL_VarArgs("Players alive: %d", clients_alive));
+								WRITE_STRING(UTIL_ObjStr("#O_PlayersAlive", UTIL_dtos1(clients_alive)));
 							if (m_TeamBased)
 								WRITE_BYTE(0);
 							else
 								WRITE_BYTE(float(clients_alive) / (m_iPlayersInGame) * 100);
-							WRITE_STRING(UTIL_VarArgs("Lives left: %d", (int)plr->pev->frags));
+							WRITE_STRING(UTIL_ObjStr("#O_LivesLeft", UTIL_dtos1((int)plr->pev->frags)));
 						}
 					MESSAGE_END();
 				} 
 				else
 				{
 					MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-						WRITE_STRING("Battle Royale");
+						WRITE_STRING("#O_BattleRoyale");
 						WRITE_STRING("");
 						WRITE_BYTE(0);
-						WRITE_STRING(UTIL_VarArgs("%s is the winner!", client_name));
+						WRITE_STRING(UTIL_ObjStr("#O_IsTheWinner", client_name));
 					MESSAGE_END();
 				}
 			}
@@ -707,11 +707,11 @@ void CHalfLifeLastManStanding::Think( void )
 	{
 		SuckAllToSpectator();
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Battle Royale");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_BattleRoyale");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -752,10 +752,10 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 				winningTeam = TEAM_RED;
 				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_TimeRedWins");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Time is up!");
+					WRITE_STRING("#O_TimeIsUp");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING("Red team wins!");
+					WRITE_STRING("#O_RedTeamWins");
 				MESSAGE_END();
 			}
 			else if ( blueLives > redLives )
@@ -763,10 +763,10 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 				winningTeam = TEAM_BLUE;
 				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_TimeBlueWins");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Time is up!");
+					WRITE_STRING("#O_TimeIsUp");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING("Blue team wins!");
+					WRITE_STRING("#O_BlueTeamWins");
 				MESSAGE_END();
 			}
 			else
@@ -774,10 +774,10 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_DrawTime");
 				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Royale]");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Time is up!");
+					WRITE_STRING("#O_TimeIsUp");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING("Match ends in a draw!");
+					WRITE_STRING("#O_MatchEndsInADraw");
 				MESSAGE_END();
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 					WRITE_BYTE(CLIENT_SOUND_HULIMATING_DEAFEAT);
@@ -838,10 +838,10 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 					"#CI_TimeVictor", STRING(highballer->pev->netname));
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Time is up!");
+					WRITE_STRING("#O_TimeIsUp");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(highballer->pev->netname)));
+					WRITE_STRING(UTIL_ObjStr("#O_IsTheVictor", STRING(highballer->pev->netname)));
 				MESSAGE_END();
 
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -854,10 +854,10 @@ BOOL CHalfLifeLastManStanding::HasGameTimerExpired( void )
 				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Royale]");
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Time is up!");
+					WRITE_STRING("#O_TimeIsUp");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING("Match ends in a draw!");
+					WRITE_STRING("#O_MatchEndsInADraw");
 				MESSAGE_END();
 
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -1171,11 +1171,11 @@ void CHalfLifeLastManStanding::ClientUserInfoChanged( CBasePlayer *pPlayer, char
 	MESSAGE_END();
 
 	MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-		WRITE_STRING("Battle Royale");
-		WRITE_STRING(UTIL_VarArgs("You're on %s team", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+		WRITE_STRING("#O_BattleRoyale");
+		WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 		WRITE_BYTE(0);
 		if (roundlimit.value > 0)
-			WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+			WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 		else
 			WRITE_STRING("");
 	MESSAGE_END();

@@ -1042,10 +1042,10 @@ void CHalfLifeMultiplay :: Think ( void )
 			{
 				MESSAGE_BEGIN(MSG_ALL, gmsgObjective);
 					if (g_GameMode == GAME_FFA)
-						WRITE_STRING("Frag 'em");
+						WRITE_STRING("#O_FragEm");
 					else if (g_GameMode == GAME_SNOWBALL)
-						WRITE_STRING("Snowball 'em");
-					WRITE_STRING(UTIL_VarArgs("Fraglimit %.0f", fraglimit.value));
+						WRITE_STRING("#O_SnowballEm");
+					WRITE_STRING(UTIL_ObjStr("#O_Fraglimit", UTIL_dtos1((int)((fraglimit.value) + 0.5f))));
 					WRITE_BYTE(0);
 					WRITE_STRING("");
 				MESSAGE_END();
@@ -1054,10 +1054,10 @@ void CHalfLifeMultiplay :: Think ( void )
 			{
 				MESSAGE_BEGIN(MSG_ALL, gmsgObjective);
 					if (g_GameMode == GAME_FFA)
-						WRITE_STRING("Frag 'em");
+						WRITE_STRING("#O_FragEm");
 					else if (g_GameMode == GAME_SNOWBALL)
-						WRITE_STRING("Snowball 'em");
-					WRITE_STRING("No limit");
+						WRITE_STRING("#O_SnowballEm");
+					WRITE_STRING("#O_NoLimit");
 					WRITE_BYTE(0);
 					WRITE_STRING("");
 				MESSAGE_END();
@@ -2443,11 +2443,11 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 		if (!g_GameMode)
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pl->edict());
-				WRITE_STRING("Frag 'em");
+				WRITE_STRING("#O_FragEm");
 				if (fraglimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Fraglimit %.0f", fraglimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_Fraglimit", UTIL_dtos1((int)((fraglimit.value) + 0.5f))));
 				else
-					WRITE_STRING("No limit");
+					WRITE_STRING("#O_NoLimit");
 				WRITE_BYTE(0);
 				WRITE_STRING("");
 			MESSAGE_END();
@@ -2455,11 +2455,11 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 		else if (g_GameMode == GAME_SNOWBALL)
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL,  pl->edict());
-				WRITE_STRING("Snowball 'em");
+				WRITE_STRING("#O_SnowballEm");
 				if (fraglimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Fraglimit %.0f", fraglimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_Fraglimit", UTIL_dtos1((int)((fraglimit.value) + 0.5f))));
 				else
-					WRITE_STRING("No limit");
+					WRITE_STRING("#O_NoLimit");
 				WRITE_BYTE(0);
 				WRITE_STRING("");
 			MESSAGE_END();

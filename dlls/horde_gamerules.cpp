@@ -175,10 +175,10 @@ void CHalfLifeHorde::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
 				"#CI_DispatchedTheMostEnemies", STRING(winners[0]->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Monsters"));
+				WRITE_STRING(UTIL_ObjStr("#O_WaveCompleted", UTIL_dtos1(m_iWaveNumber)));
+				WRITE_STRING((m_iSurvivorsRemain) ? "#O_SurvivorsWin" : "#O_MonstersWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s dispatched the most enemies!\n", STRING(winners[0]->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_DispatchedTheMostEnemies", STRING(winners[0]->pev->netname)));
 			MESSAGE_END();
 
 			DisplayWinnersGoods( winners[0] );
@@ -204,10 +204,10 @@ void CHalfLifeHorde::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTTALK,
 				"#CI_Horde_WinnersTiedWithFrags", winnerNames, UTIL_dtos1(highest));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Monsters"));
+				WRITE_STRING(UTIL_ObjStr("#O_WaveCompleted", UTIL_dtos1(m_iWaveNumber)));
+				WRITE_STRING((m_iSurvivorsRemain) ? "#O_SurvivorsWin" : "#O_MonstersWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s tied!", winnerNames));
+				WRITE_STRING(UTIL_ObjStr("#O_Tied", winnerNames));
 			MESSAGE_END();
 		}
 	}
@@ -216,10 +216,10 @@ void CHalfLifeHorde::DetermineWinner( void )
 		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Horde]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING(UTIL_VarArgs("Wave #%d Completed!", m_iWaveNumber));
+			WRITE_STRING(UTIL_ObjStr("#O_WaveCompleted", UTIL_dtos1(m_iWaveNumber)));
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING("No one has won!");
+			WRITE_STRING("#O_NoOneHasWon");
 		MESSAGE_END();
 	}
 }
@@ -293,10 +293,10 @@ void CHalfLifeHorde::Think( void )
 						if (m_iTotalEnemies)
 						{
 							MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-								WRITE_STRING(UTIL_VarArgs("Wave #%d", m_iWaveNumber));
-								WRITE_STRING(UTIL_VarArgs("Survivors remain: %d", m_iSurvivorsRemain));
+								WRITE_STRING(UTIL_ObjStr("#O_Wave", UTIL_dtos1(m_iWaveNumber)));
+								WRITE_STRING(UTIL_ObjStr("#O_SurvivorsRemain", UTIL_dtos1(m_iSurvivorsRemain)));
 								WRITE_BYTE(float(m_iEnemiesRemain) / (m_iTotalEnemies) * 100);
-								WRITE_STRING(UTIL_VarArgs("Enemies remain: %d", m_iEnemiesRemain));
+								WRITE_STRING(UTIL_ObjStr("#O_EnemiesRemain", UTIL_dtos1(m_iEnemiesRemain)));
 							MESSAGE_END();
 						}
 					} else {
@@ -449,11 +449,11 @@ void CHalfLifeHorde::Think( void )
 			{
 				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_WaveBegins", UTIL_dtos1(m_iWaveNumber));
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING(UTIL_VarArgs("Wave #%d", m_iWaveNumber));
-					WRITE_STRING(UTIL_VarArgs("Enemies remain: %d", m_iEnemiesRemain));
+					WRITE_STRING(UTIL_ObjStr("#O_Wave", UTIL_dtos1(m_iWaveNumber)));
+					WRITE_STRING(UTIL_ObjStr("#O_EnemiesRemain", UTIL_dtos1(m_iEnemiesRemain)));
 					WRITE_BYTE(float(m_iEnemiesRemain) / (m_iTotalEnemies) * 100);
 					if (roundlimit.value > 0)
-						WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+						WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 					else
 						WRITE_STRING("");
 				MESSAGE_END();
@@ -655,11 +655,11 @@ void CHalfLifeHorde::Think( void )
 		if (m_iEnemiesRemain >= 1 && m_iTotalEnemies >= 1)
 		{
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING(UTIL_VarArgs("Wave #%d", m_iWaveNumber));
-				WRITE_STRING(UTIL_VarArgs("Enemies remain: %d", m_iEnemiesRemain));
+				WRITE_STRING(UTIL_ObjStr("#O_Wave", UTIL_dtos1(m_iWaveNumber)));
+				WRITE_STRING(UTIL_ObjStr("#O_EnemiesRemain", UTIL_dtos1(m_iEnemiesRemain)));
 				WRITE_BYTE(float(m_iEnemiesRemain) / (m_iTotalEnemies) * 100);
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 			MESSAGE_END();
@@ -826,11 +826,11 @@ void CHalfLifeHorde::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Horde Mode");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_HordeMode");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -877,9 +877,9 @@ void CHalfLifeHorde::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Horde Mode");
+			WRITE_STRING("#O_HordeMode");
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 			WRITE_BYTE(0);

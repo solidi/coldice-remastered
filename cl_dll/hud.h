@@ -828,10 +828,13 @@ public:
 	};
 
 private:
+	// Resolves "#O_<Key>\x01param..." through objectives.txt (see objective.cpp).
+	static void ResolveText( const char *in, char *out, int outSize );
+
 	int m_iPercent;
-	char m_szGoalMessage[128];
-	char m_szInfoMessage[128];
-	char m_szWinsMessage[128];
+	char m_szGoalMessage[192];
+	char m_szInfoMessage[192];
+	char m_szWinsMessage[192];
 	int m_iRoundWins;
 	int m_iRoundPlays;
 };
