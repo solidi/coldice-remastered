@@ -422,10 +422,10 @@ void CHalfLifeColdSpot::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Hold the cold spot");
+			WRITE_STRING("#O_HoldTheColdSpot");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("First to %d wins", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_FirstToWins", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 	}
 
@@ -521,10 +521,10 @@ void CHalfLifeColdSpot::PlayerThink( CBasePlayer *pPlayer )
 			WRITE_BYTE(80);
 		MESSAGE_END();
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Hold the cold spot");
-			WRITE_STRING(UTIL_VarArgs("You're on team %s", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+			WRITE_STRING("#O_HoldTheColdSpot");
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnTeamRed" : "#O_YouReOnTeamBlue");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("Scorelimit is %d", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_ScorelimitIs", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 		pPlayer->m_iShowGameModeMessage = -1;
 	}
@@ -665,8 +665,8 @@ void CHalfLifeColdSpot::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infob
 	MESSAGE_END();
 
 	MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-		WRITE_STRING("Hold the cold spot");
-		WRITE_STRING(UTIL_VarArgs("You're on %s team", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+		WRITE_STRING("#O_HoldTheColdSpot");
+		WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 		WRITE_BYTE(0);
 		WRITE_STRING("");
 	MESSAGE_END();
@@ -732,17 +732,22 @@ void CHalfLifeColdSpot::UpdateHud( void )
 	// (not just "which counter is non-zero"): after the spot swaps hands,
 	// both counters can legitimately be > 0 but only the holding team's
 	// progress should be shown; empty / contested shows the default.
-	char szObjective[64];
+	const char *pszObjective;
 	CColdSpot *pSpot = (CColdSpot *)((CBaseEntity *)pColdSpot);
 	int holdingTeam = pSpot ? pSpot->m_iHoldingTeam : -1;
 	int blueCounter = pSpot ? pSpot->m_iBlueCounter : 0;
 	int redCounter = pSpot ? pSpot->m_iRedCounter : 0;
 	if ( holdingTeam == TEAM_BLUE )
-		sprintf( szObjective, "Blue Scoring: %d of 10", blueCounter );
+		pszObjective = UTIL_ObjStr( "#O_BlueScoringOf10", UTIL_dtos1( blueCounter ) );
 	else if ( holdingTeam == TEAM_RED )
-		sprintf( szObjective, "Red Scoring: %d of 10", redCounter );
+		pszObjective = UTIL_ObjStr( "#O_RedScoringOf10", UTIL_dtos1( redCounter ) );
 	else
-		strcpy( szObjective, "Hold the cold spot" );
+		pszObjective = "#O_HoldTheColdSpot";
+
+	// Copied: the per-player loop below calls UTIL_ObjStr, which reuses its buffers.
+	char szObjective[192];
+	strncpy( szObjective, pszObjective, sizeof( szObjective ) - 1 );
+	szObjective[sizeof( szObjective ) - 1] = '\0';
 
 	// Suppress redundant broadcasts: if nothing the HUD shows has changed
 	// since the last send, skip the per-client gmsgObjective loop.  Still
@@ -767,15 +772,15 @@ void CHalfLifeColdSpot::UpdateHud( void )
 						WRITE_STRING(szObjective);
 						if (plr->pev->fuser4 == TEAM_RED)
 						{
-							WRITE_STRING(UTIL_VarArgs("Red Team: %d", m_iRedScore));
+							WRITE_STRING(UTIL_ObjStr("#O_RedTeam", UTIL_dtos1(m_iRedScore)));
 							WRITE_BYTE(0);
-							WRITE_STRING(UTIL_VarArgs("Blue Team: %d", m_iBlueScore));
+							WRITE_STRING(UTIL_ObjStr("#O_BlueTeam", UTIL_dtos1(m_iBlueScore)));
 						}
 						else
 						{
-							WRITE_STRING(UTIL_VarArgs("Blue Team: %d", m_iBlueScore));
+							WRITE_STRING(UTIL_ObjStr("#O_BlueTeam", UTIL_dtos1(m_iBlueScore)));
 							WRITE_BYTE(0);
-							WRITE_STRING(UTIL_VarArgs("Red Team: %d", m_iRedScore));
+							WRITE_STRING(UTIL_ObjStr("#O_RedTeam", UTIL_dtos1(m_iRedScore)));
 						}
 					MESSAGE_END();
 				}

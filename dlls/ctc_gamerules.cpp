@@ -369,32 +369,32 @@ void CHalfLifeCaptureTheChumtoad::Think( void )
 				if (targetToadCount <= 1)
 				{
 					if (m_pHolder)
-						objectiveText = m_fChumtoadInPlay ? UTIL_VarArgs("%s has it!", STRING(m_pHolder->pev->netname)) : "The chumtoad is free";
+						objectiveText = m_fChumtoadInPlay ? UTIL_ObjStr("#O_HasIt", STRING(m_pHolder->pev->netname)) : "#O_TheChumtoadIsFree";
 					else if (playerCount > 1)
-						objectiveText = m_fChumtoadInPlay ? "The chumtoad is held" : "The chumtoad is free";
+						objectiveText = m_fChumtoadInPlay ? "#O_TheChumtoadIsHeld" : "#O_TheChumtoadIsFree";
 					else
-						objectiveText = "Chumtoad waiting for players";
+						objectiveText = "#O_ChumtoadWaitingForPlayers";
 				}
 				else
 				{
 					if (holderCount > 0)
-						objectiveText = UTIL_VarArgs("%d of %d toad holders.", holderCount, targetToadCount);
+						objectiveText = UTIL_ObjStr("#O_OfToadHolders", UTIL_dtos1(holderCount), UTIL_dtos2(targetToadCount));
 					else if (looseCount > 0)
-						objectiveText = UTIL_VarArgs("%d of %d chumtoads are free.", looseCount, targetToadCount);
+						objectiveText = UTIL_ObjStr("#O_OfChumtoadsAreFree", UTIL_dtos1(looseCount), UTIL_dtos2(targetToadCount));
 					else if (playerCount > 1)
-						objectiveText = "Spawning chumtoads...";
+						objectiveText = "#O_SpawningChumtoads";
 					else
-						objectiveText = "Chumtoad waiting for players";
+						objectiveText = "#O_ChumtoadWaitingForPlayers";
 				}
 
 				MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
 					if (plr->IsSpectator())
-						WRITE_STRING("Watching CtC");
+						WRITE_STRING("#O_WatchingCtC");
 					else
-						WRITE_STRING("Get the chumtoad");
+						WRITE_STRING("#O_GetTheChumtoad");
 					WRITE_STRING(objectiveText);
 					WRITE_BYTE(0);
-					WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("Scorelimit is %d", (int)scorelimit.value) : "No score limit");
+					WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_ScorelimitIs", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 				MESSAGE_END();
 			}
 		}
@@ -410,10 +410,10 @@ void CHalfLifeCaptureTheChumtoad::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Capture the chumtoad");
+			WRITE_STRING("#O_CaptureTheChumtoad");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("First to %d wins", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_FirstToWins", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 
 		MESSAGE_BEGIN(MSG_ONE, gmsgTeamNames, NULL, pPlayer->edict());
@@ -636,7 +636,7 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 	// Updates once per second
 	int time_remaining = (int)gpGlobals->time;
 	BOOL scoringPoints = FALSE;
-	char *message;
+	const char *message = "";
 
 	if (pPlayer->m_iCaptureTime != time_remaining)
 	{
@@ -646,14 +646,14 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 			if (pPlayer->pev->velocity.Length() > 50)
 			{
 				pPlayer->m_iChumtoadCounter++;
-				message = UTIL_VarArgs("Points: %d | Timer: %d", 
-						(int)pPlayer->m_iRoundWins, pPlayer->m_iChumtoadCounter);
+				message = UTIL_ObjStr("#O_PointsTimer", UTIL_dtos1(
+						(int)pPlayer->m_iRoundWins), UTIL_dtos2(pPlayer->m_iChumtoadCounter));
 				scoringPoints = TRUE;
 				pPlayer->m_iChumtoadDropCounter = 10;
 			}
 			else
 			{
-				message = UTIL_VarArgs("Keep running to score points\n");
+				message = "#O_KeepRunningToScorePoints";
 
 				if (RANDOM_LONG(0, pPlayer->m_iChumtoadDropCounter) == 0 && pPlayer->m_pActiveItem)
 				{
@@ -701,7 +701,7 @@ void CHalfLifeCaptureTheChumtoad::PlayerThink( CBasePlayer *pPlayer )
 
 			int percent = (int)fmin(fmax(0.0f, ((float)pPlayer->m_iChumtoadCounter / secondsUntilPoint) * 100.0f), 100.0f);
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Carrying the chumtoad!");
+				WRITE_STRING("#O_CarryingTheChumtoad");
 				WRITE_STRING(message);
 				WRITE_BYTE(percent);
 				WRITE_STRING("");

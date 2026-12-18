@@ -82,9 +82,9 @@ void CHalfLifeArena::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("1 vs. 1");
+			WRITE_STRING("#O_1Vs1");
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 			WRITE_BYTE(0);
@@ -205,10 +205,10 @@ void CHalfLifeArena::Think( void )
 						"#CI_Victor",
 						STRING(pPlayer2->pev->netname));
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-						WRITE_STRING("1 vs. 1");
+						WRITE_STRING("#O_1Vs1");
 						WRITE_STRING("");
 						WRITE_BYTE(0);
-						WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(pPlayer2->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_IsTheVictor", STRING(pPlayer2->pev->netname)));
 					MESSAGE_END();
 					DisplayWinnersGoods( pPlayer2 );
 					SendScoreInfo( pPlayer2 );
@@ -224,10 +224,10 @@ void CHalfLifeArena::Think( void )
 						"#CI_Victor",
 						STRING(pPlayer1->pev->netname));
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-						WRITE_STRING("1 vs. 1");
+						WRITE_STRING("#O_1Vs1");
 						WRITE_STRING("");
 						WRITE_BYTE(0);
-						WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(pPlayer1->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_IsTheVictor", STRING(pPlayer1->pev->netname)));
 					MESSAGE_END();
 					DisplayWinnersGoods( pPlayer1 );
 					SendScoreInfo( pPlayer1 );
@@ -268,9 +268,9 @@ void CHalfLifeArena::Think( void )
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict() );
 							if (roundlimit.value > 0)
-								WRITE_STRING(UTIL_VarArgs("1 vs. 1: Round %d of %.0f", m_iSuccessfulRounds + 1, roundlimit.value ));
+								WRITE_STRING(UTIL_ObjStr("#O_1Vs1RoundOf", UTIL_dtos1(m_iSuccessfulRounds + 1), UTIL_dtos2((int)((roundlimit.value) + 0.5f))));
 							else
-								WRITE_STRING(UTIL_VarArgs("1 vs. 1: Round %d", m_iSuccessfulRounds + 1));
+								WRITE_STRING(UTIL_ObjStr("#O_1Vs1Round", UTIL_dtos1(m_iSuccessfulRounds + 1)));
 							WRITE_STRING(UTIL_VarArgs("%s (%.0f/%.0f) vs. %s (%.0f/%.0f)\n",
 							STRING(pPlayer1->pev->netname),
 							pPlayer1->pev->health,
@@ -280,9 +280,9 @@ void CHalfLifeArena::Think( void )
 							pPlayer2->pev->armorvalue));
 							WRITE_BYTE(0);
 							if (roundFragLimit > 0)
-								WRITE_STRING(UTIL_VarArgs("First to %d frags", roundFragLimit));
+								WRITE_STRING(UTIL_ObjStr("#O_FirstToFrags", UTIL_dtos1(roundFragLimit)));
 							else
-								WRITE_STRING("No frag limit");
+								WRITE_STRING("#O_NoFragLimit");
 						MESSAGE_END();
 					}
 
@@ -313,10 +313,10 @@ void CHalfLifeArena::Think( void )
 					MESSAGE_END();
 
 					MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective );
-						WRITE_STRING("Arena finished");
+						WRITE_STRING("#O_ArenaFinished");
 						WRITE_STRING("");
 						WRITE_BYTE(0);
-						WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(plr->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_IsTheVictor", STRING(plr->pev->netname)));
 					MESSAGE_END();
 
 					UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victor", STRING(plr->pev->netname));
@@ -343,9 +343,9 @@ void CHalfLifeArena::Think( void )
 						{
 							MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict() );
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("1 vs. 1: Round %d of %.0f", m_iSuccessfulRounds + 1, roundlimit.value ));
+									WRITE_STRING(UTIL_ObjStr("#O_1Vs1RoundOf", UTIL_dtos1(m_iSuccessfulRounds + 1), UTIL_dtos2((int)((roundlimit.value) + 0.5f))));
 								else
-									WRITE_STRING(UTIL_VarArgs("1 vs. 1: Round %d", m_iSuccessfulRounds + 1));
+									WRITE_STRING(UTIL_ObjStr("#O_1Vs1Round", UTIL_dtos1(m_iSuccessfulRounds + 1)));
 								WRITE_STRING(UTIL_VarArgs("%s (%.0f/%.0f) vs. %s (%.0f/%.0f)\n",
 								STRING(pPlayer1->pev->netname),
 								pPlayer1->pev->health,
@@ -355,9 +355,9 @@ void CHalfLifeArena::Think( void )
 								pPlayer2->pev->armorvalue));
 								WRITE_BYTE(0);
 								if (roundFragLimit > 0)
-									WRITE_STRING(UTIL_VarArgs("First to %d frags", roundFragLimit));
+									WRITE_STRING(UTIL_ObjStr("#O_FirstToFrags", UTIL_dtos1(roundFragLimit)));
 								else
-									WRITE_STRING("No frag limit");
+									WRITE_STRING("#O_NoFragLimit");
 							MESSAGE_END();
 						}
 					} else {
@@ -690,14 +690,14 @@ void CHalfLifeArena::Think( void )
 		if (!FBitSet(pPlayer1->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer1->edict());
-				WRITE_STRING(UTIL_VarArgs("Defeat %s", STRING(pPlayer2->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_Defeat", STRING(pPlayer2->pev->netname)));
 				if (roundFragLimit > 0)
-					WRITE_STRING(UTIL_VarArgs("Frags to go: %d", ArenaGetFragsToGo(roundFragLimit, pPlayer1->pev->frags)));
+					WRITE_STRING(UTIL_ObjStr("#O_FragsToGo", UTIL_dtos1(ArenaGetFragsToGo(roundFragLimit, pPlayer1->pev->frags))));
 				else
-					WRITE_STRING("Frags to go: No limit");
+					WRITE_STRING("#O_FragsToGoNoLimit");
 				WRITE_BYTE(0);
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 			MESSAGE_END();
@@ -706,14 +706,14 @@ void CHalfLifeArena::Think( void )
 		if (!FBitSet(pPlayer2->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer2->edict());
-				WRITE_STRING(UTIL_VarArgs("Defeat %s", STRING(pPlayer1->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_Defeat", STRING(pPlayer1->pev->netname)));
 				if (roundFragLimit > 0)
-					WRITE_STRING(UTIL_VarArgs("Frags to go: %d", ArenaGetFragsToGo(roundFragLimit, pPlayer2->pev->frags)));
+					WRITE_STRING(UTIL_ObjStr("#O_FragsToGo", UTIL_dtos1(ArenaGetFragsToGo(roundFragLimit, pPlayer2->pev->frags))));
 				else
-					WRITE_STRING("Frags to go: No limit");
+					WRITE_STRING("#O_FragsToGoNoLimit");
 				WRITE_BYTE(0);
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 			MESSAGE_END();
@@ -723,11 +723,11 @@ void CHalfLifeArena::Think( void )
 	{
 		SuckAllToSpectator();
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("1 vs. 1");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_1Vs1");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -779,10 +779,10 @@ BOOL CHalfLifeArena::HasGameTimerExpired( void )
 				"#CI_TimeVictor", STRING(highballer->pev->netname));
 
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Time is up!");
+				WRITE_STRING("#O_TimeIsUp");
 				WRITE_STRING("");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s is the victor!\n", STRING(highballer->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_IsTheVictor", STRING(highballer->pev->netname)));
 			MESSAGE_END();
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -800,10 +800,10 @@ BOOL CHalfLifeArena::HasGameTimerExpired( void )
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[1v1]");
 
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Time is up!");
+				WRITE_STRING("#O_TimeIsUp");
 				WRITE_STRING("");
 				WRITE_BYTE(0);
-				WRITE_STRING("Match ends in a draw!");
+				WRITE_STRING("#O_MatchEndsInADraw");
 			MESSAGE_END();
 
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -879,22 +879,22 @@ void CHalfLifeArena::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 			{
 				MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer1->edict());
 					if (!hasFragLimit || fragsToGo >= 1)
-						WRITE_STRING(UTIL_VarArgs("Defeat %s", STRING(pPlayer2->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_Defeat", STRING(pPlayer2->pev->netname)));
 					else
-						WRITE_STRING(UTIL_VarArgs("You Defeated %s!", STRING(pPlayer2->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_YouDefeated", STRING(pPlayer2->pev->netname)));
 					if (hasFragLimit && fragsToGo >= 1)
-						WRITE_STRING(UTIL_VarArgs("They need: %d", ArenaGetFragsToGo(roundFragLimit, pPlayer2->pev->frags)));
+						WRITE_STRING(UTIL_ObjStr("#O_TheyNeed", UTIL_dtos1(ArenaGetFragsToGo(roundFragLimit, pPlayer2->pev->frags))));
 					else if (!hasFragLimit)
-						WRITE_STRING("No frag limit");
+						WRITE_STRING("#O_NoFragLimit");
 					else
 						WRITE_STRING("");
 					WRITE_BYTE(progress);
 					if (hasFragLimit && fragsToGo < 1)
-						WRITE_STRING("You are the WINNER!");
+						WRITE_STRING("#O_YouAreTheWINNER");
 					else if (!hasFragLimit)
-						WRITE_STRING("Win by highest frags at time limit");
+						WRITE_STRING("#O_WinByHighestFragsAtTime");
 					else
-						WRITE_STRING(UTIL_VarArgs("You need: %d", fragsToGo));
+						WRITE_STRING(UTIL_ObjStr("#O_YouNeed", UTIL_dtos1(fragsToGo)));
 				MESSAGE_END();
 			}
 
@@ -906,22 +906,22 @@ void CHalfLifeArena::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 			{
 				MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer2->edict());
 					if (!hasFragLimit || fragsToGo >= 1)
-						WRITE_STRING(UTIL_VarArgs("Defeat %s", STRING(pPlayer1->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_Defeat", STRING(pPlayer1->pev->netname)));
 					else
-						WRITE_STRING(UTIL_VarArgs("You Defeated %s!", STRING(pPlayer1->pev->netname)));
+						WRITE_STRING(UTIL_ObjStr("#O_YouDefeated", STRING(pPlayer1->pev->netname)));
 					if (hasFragLimit && fragsToGo >= 1)
-						WRITE_STRING(UTIL_VarArgs("They need: %d", ArenaGetFragsToGo(roundFragLimit, pPlayer1->pev->frags)));
+						WRITE_STRING(UTIL_ObjStr("#O_TheyNeed", UTIL_dtos1(ArenaGetFragsToGo(roundFragLimit, pPlayer1->pev->frags))));
 					else if (!hasFragLimit)
-						WRITE_STRING("No frag limit");
+						WRITE_STRING("#O_NoFragLimit");
 					else
 						WRITE_STRING("");
 					WRITE_BYTE(progress);
 					if (hasFragLimit && fragsToGo < 1)
-						WRITE_STRING("You are the WINNER!");
+						WRITE_STRING("#O_YouAreTheWINNER");
 					else if (!hasFragLimit)
-						WRITE_STRING("Win by highest frags at time limit");
+						WRITE_STRING("#O_WinByHighestFragsAtTime");
 					else
-						WRITE_STRING(UTIL_VarArgs("You need: %d", fragsToGo));
+						WRITE_STRING(UTIL_ObjStr("#O_YouNeed", UTIL_dtos1(fragsToGo)));
 				MESSAGE_END();
 			}
 		}

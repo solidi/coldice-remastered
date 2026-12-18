@@ -1249,10 +1249,8 @@ void CHalfLifeKickTheSnowball::AutoJoin( CBasePlayer *pPlayer, int team )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING(UTIL_VarArgs("Kick the snowball into the %s goal!",
-				(pPlayer->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-			WRITE_STRING(UTIL_VarArgs("You're on %s team",
-				(pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_KickTheSnowballIntoTheBlue" : "#O_KickTheSnowballIntoTheRed");
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -1272,10 +1270,10 @@ void CHalfLifeKickTheSnowball::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Kick the Snowball");
+			WRITE_STRING("#O_KickTheSnowball");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("First to %d wins", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_FirstToWins", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 
 		MESSAGE_BEGIN(MSG_ONE, gmsgCtfInfo, NULL, pPlayer->edict());
@@ -1301,8 +1299,8 @@ void CHalfLifeKickTheSnowball::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Kick the Snowball");
-			WRITE_STRING("Choose a team");
+			WRITE_STRING("#O_KickTheSnowball");
+			WRITE_STRING("#O_ChooseATeam");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -1405,14 +1403,13 @@ void CHalfLifeKickTheSnowball::SpawnBallAtMidpoint( void )
 		if (plr && plr->IsPlayer() && !plr->HasDisconnected && !FBitSet(plr->pev->flags, FL_FAKECLIENT))
 		{
 			MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, plr->edict());
-				WRITE_STRING("Ball in play!");
+				WRITE_STRING("#O_BallInPlay");
 				if (plr->IsSpectator())
-					WRITE_STRING("Watch the action!");
+					WRITE_STRING("#O_WatchTheAction");
 				else
-					WRITE_STRING(UTIL_VarArgs("Kick the snowball into the %s goal!",
-						(plr->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
+					WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_KickTheSnowballIntoTheBlue" : "#O_KickTheSnowballIntoTheRed");
 				WRITE_BYTE(0);
-				WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("Scorelimit is %d", (int)scorelimit.value) : "No score limit");
+				WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_ScorelimitIs", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 			MESSAGE_END();
 		}
 	}
@@ -1527,8 +1524,8 @@ void CHalfLifeKickTheSnowball::OnGoalScored( int scoringTeam, CBaseEntity *pScor
 
 	// Broadcast "Ball incoming!" objective notice
 	MESSAGE_BEGIN(MSG_ALL, gmsgObjective);
-		WRITE_STRING("Ball incoming!");
-		WRITE_STRING(UTIL_VarArgs("Respawning in %.0f seconds...", KTS_BALL_RESPAWN_DELAY));
+		WRITE_STRING("#O_BallIncoming");
+		WRITE_STRING(UTIL_ObjStr("#O_RespawningInSeconds", UTIL_dtos1((int)((KTS_BALL_RESPAWN_DELAY) + 0.5f))));
 		WRITE_BYTE(0);
 		WRITE_STRING("");
 	MESSAGE_END();
@@ -1675,10 +1672,8 @@ void CHalfLifeKickTheSnowball::ClientUserInfoChanged( CBasePlayer *pPlayer, char
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING(UTIL_VarArgs("Kick the snowball into the %s goal!",
-				(pPlayer->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-			WRITE_STRING(UTIL_VarArgs("You're on %s team",
-				(pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_KickTheSnowballIntoTheBlue" : "#O_KickTheSnowballIntoTheRed");
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();

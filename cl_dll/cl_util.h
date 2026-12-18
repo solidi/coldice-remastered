@@ -234,8 +234,10 @@ const char *GetServerName( void );
 const char *GetMapName( void );
 const char *GetGameName( void );
 
-// In place: UTF-8 Cyrillic -> Windows-1251 bytes for VGUI1 (see text_message.cpp).
+// In place: UTF-8 -> one byte per letter for VGUI1, Windows-1251 Cyrillic or Latin-1
+// depending on VguiCharsetIsLatin (titles.txt CI_VguiCharset; see text_message.cpp).
 char *Utf8ToVgui( char *text );
+bool VguiCharsetIsLatin( void );
 
 inline float GetWeaponMultipler()
 {

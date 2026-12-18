@@ -201,8 +201,8 @@ void CFlagCharm::FlagTouch( CBaseEntity *pOther )
 				if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 				{
 					MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-						WRITE_STRING("You have the flag!");
-						WRITE_STRING(UTIL_VarArgs("Get it to %s base", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+						WRITE_STRING("#O_YouHaveTheFlag");
+						WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_GetItToRedBase" : "#O_GetItToBlueBase");
 						WRITE_BYTE(0);
 						WRITE_STRING("");
 					MESSAGE_END();
@@ -225,11 +225,11 @@ void CFlagCharm::FlagTouch( CBaseEntity *pOther )
 							if (!plr->pFlag)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING(UTIL_VarArgs("%s has the flag!", STRING(pPlayer->pev->netname)));
+									WRITE_STRING(UTIL_ObjStr("#O_HasTheFlag", STRING(pPlayer->pev->netname)));
 									if (!plr->IsSpectator())
-										WRITE_STRING(UTIL_VarArgs("You're on %s team", (plr->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+										WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 									else
-										WRITE_STRING(UTIL_VarArgs("You're spectating"));
+										WRITE_STRING("#O_YouReSpectating");
 									WRITE_BYTE(0);
 									WRITE_STRING("");
 								MESSAGE_END();
@@ -412,16 +412,16 @@ void CFlagBase::CTFTouch( CBaseEntity *pOther )
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
 									if (!plr->IsSpectator())
 									{
-										WRITE_STRING(UTIL_VarArgs("Capture the %s flag", (plr->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-										WRITE_STRING(UTIL_VarArgs("You're on %s team", (plr->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+										WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_CaptureTheBlueFlag" : "#O_CaptureTheRedFlag");
+										WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 									}
 									else
 									{
-										WRITE_STRING("Capture the Flag");
-										WRITE_STRING(UTIL_VarArgs("You're spectating"));
+										WRITE_STRING("#O_CaptureTheFlag");
+										WRITE_STRING("#O_YouReSpectating");
 									}
 									WRITE_BYTE(0);
-									WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("Scorelimit is %d", (int)scorelimit.value) : "No score limit");
+									WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_ScorelimitIs", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 								MESSAGE_END();
 							}
 						}
@@ -612,8 +612,8 @@ void CHalfLifeCaptureTheFlag::AutoJoin( CBasePlayer *pPlayer, int team )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING(UTIL_VarArgs("Capture the %s flag", (pPlayer->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-			WRITE_STRING(UTIL_VarArgs("You're on %s team", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_CaptureTheBlueFlag" : "#O_CaptureTheRedFlag");
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -633,10 +633,10 @@ void CHalfLifeCaptureTheFlag::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Capture the flag");
+			WRITE_STRING("#O_CaptureTheFlag");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("First to %d wins", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_FirstToWins", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 
 		MESSAGE_BEGIN(MSG_ONE, gmsgCtfInfo, NULL, pPlayer->edict());
@@ -932,8 +932,8 @@ void CHalfLifeCaptureTheFlag::ClientUserInfoChanged( CBasePlayer *pPlayer, char 
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING(UTIL_VarArgs("Capture the %s flag", (pPlayer->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-			WRITE_STRING(UTIL_VarArgs("You're on %s team", (pPlayer->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_CaptureTheBlueFlag" : "#O_CaptureTheRedFlag");
+			WRITE_STRING((pPlayer->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -990,11 +990,11 @@ CBaseEntity *CHalfLifeCaptureTheFlag::DropCharm( CBasePlayer *pPlayer, Vector or
 					if (pPlayerWithFlag)
 					{
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-							WRITE_STRING(UTIL_VarArgs("%s has the flag!", STRING(pPlayerWithFlag->pev->netname)));
+							WRITE_STRING(UTIL_ObjStr("#O_HasTheFlag", STRING(pPlayerWithFlag->pev->netname)));
 							if (!plr->IsSpectator())
-								WRITE_STRING(UTIL_VarArgs("You're on %s team", (plr->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+								WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 							else
-								WRITE_STRING(UTIL_VarArgs("You're spectating"));
+								WRITE_STRING("#O_YouReSpectating");
 							WRITE_BYTE(0);
 							WRITE_STRING("");
 						MESSAGE_END();
@@ -1004,13 +1004,13 @@ CBaseEntity *CHalfLifeCaptureTheFlag::DropCharm( CBasePlayer *pPlayer, Vector or
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
 							if (!plr->IsSpectator())
 							{
-								WRITE_STRING(UTIL_VarArgs("Capture the %s flag", (plr->pev->fuser4 == TEAM_RED) ? "blue" : "red"));
-								WRITE_STRING(UTIL_VarArgs("You're on %s team", (plr->pev->fuser4 == TEAM_RED) ? "red" : "blue"));
+								WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_CaptureTheBlueFlag" : "#O_CaptureTheRedFlag");
+								WRITE_STRING((plr->pev->fuser4 == TEAM_RED) ? "#O_YouReOnRedTeam" : "#O_YouReOnBlueTeam");
 							}
 							else
 							{
-								WRITE_STRING("Capture the Flag");
-								WRITE_STRING(UTIL_VarArgs("You're spectating"));
+								WRITE_STRING("#O_CaptureTheFlag");
+								WRITE_STRING("#O_YouReSpectating");
 							}
 							WRITE_BYTE(0);
 							WRITE_STRING("");

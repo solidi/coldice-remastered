@@ -100,8 +100,8 @@ void CHalfLifeInstagib::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Instagib 'em");
-			WRITE_STRING("You're spectating");
+			WRITE_STRING("#O_InstagibEm");
+			WRITE_STRING("#O_YouReSpectating");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();
@@ -183,8 +183,8 @@ void CHalfLifeInstagib::Think(void)
 		if (pPlayer->IsSpectator())
 		{
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-				WRITE_STRING("Instagib 'em");
-				WRITE_STRING("Observing players");
+				WRITE_STRING("#O_InstagibEm");
+				WRITE_STRING("#O_ObservingPlayers");
 				WRITE_BYTE(0);
 				WRITE_STRING("");
 			MESSAGE_END();
@@ -193,20 +193,20 @@ void CHalfLifeInstagib::Think(void)
 
 		int myfrags = frags[i].frags;
 		MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Instagib 'em");
-			WRITE_STRING(UTIL_VarArgs("Rank: %d / %d", i, totalPlayers));
+			WRITE_STRING("#O_InstagibEm");
+			WRITE_STRING(UTIL_ObjStr("#O_Rank", UTIL_dtos1(i), UTIL_dtos2(totalPlayers)));
 			WRITE_BYTE(0);
 			// Calculate spread: difference between your frags and the position above you
 			if ( i > 1 ) {
 				// There's someone above you, show how far behind/ahead you are
-				WRITE_STRING(UTIL_VarArgs("Spread: %+d", (myfrags - frags[i - 1].frags)));
+				WRITE_STRING(UTIL_ObjStr("#O_Spread", UTIL_VarArgs("%+d", (myfrags - frags[i - 1].frags))));
 			}
 			else {
 				// You're in first place, show how far ahead you are from second place
 				if (totalPlayers > 1) {
-					WRITE_STRING(UTIL_VarArgs("Spread: %+d", (myfrags - frags[i + 1].frags)));
+					WRITE_STRING(UTIL_ObjStr("#O_Spread", UTIL_VarArgs("%+d", (myfrags - frags[i + 1].frags))));
 				} else {
-					WRITE_STRING("Spread: --");
+					WRITE_STRING("#O_SpreadNone");
 				}
 			}
 		MESSAGE_END();

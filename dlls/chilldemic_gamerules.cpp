@@ -91,10 +91,10 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
 				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Chilldemic Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Skeletons"));
+				WRITE_STRING("#O_ChilldemicCompleted");
+				WRITE_STRING((m_iSurvivorsRemain) ? "#O_SurvivorsWin" : "#O_SkeletonsWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_DoledTheMostFrags", STRING(highballer->pev->netname)));
 			MESSAGE_END();
 
 			DisplayWinnersGoods( highballer );
@@ -118,10 +118,10 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[Demic]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Chilldemic Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", m_iSurvivorsRemain ? "Survivors" : "Skeletons"));
+				WRITE_STRING("#O_ChilldemicCompleted");
+				WRITE_STRING((m_iSurvivorsRemain) ? "#O_SurvivorsWin" : "#O_SkeletonsWin");
 				WRITE_BYTE(0);
-				WRITE_STRING("Numerous victors!");
+				WRITE_STRING("#O_NumerousVictors");
 			MESSAGE_END();
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_CLAPPING);
@@ -133,10 +133,10 @@ void CHalfLifeChilldemic::DetermineWinner( void )
 		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Demic]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Chilldemic Completed!");
+			WRITE_STRING("#O_ChilldemicCompleted");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING("No one has won!");
+			WRITE_STRING("#O_NoOneHasWon");
 		MESSAGE_END();
 	}
 }
@@ -194,24 +194,24 @@ void CHalfLifeChilldemic::Think( void )
 						MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, plr->edict());
 							if (m_iSurvivorsRemain >= 1 && m_iSkeletonsRemain <= 0)
 							{
-								WRITE_STRING("Survivors have won!");
+								WRITE_STRING("#O_SurvivorsHaveWon");
 								WRITE_STRING("");
 								WRITE_BYTE(0);
 							}
 							else if (m_iSkeletonsRemain >= 1 && m_iSurvivorsRemain <= 0)
 							{
-								WRITE_STRING("Skeletons have won!");
+								WRITE_STRING("#O_SkeletonsHaveWon");
 								WRITE_STRING("");
 								WRITE_BYTE(0);
 							}
 							else
 							{
-								WRITE_STRING(UTIL_VarArgs("Skeletons left: %d", m_iSkeletonsRemain));
-								WRITE_STRING(UTIL_VarArgs("Survivors left: %d", m_iSurvivorsRemain));
+								WRITE_STRING(UTIL_ObjStr("#O_SkeletonsLeft", UTIL_dtos1(m_iSkeletonsRemain)));
+								WRITE_STRING(UTIL_ObjStr("#O_SurvivorsLeft", UTIL_dtos1(m_iSurvivorsRemain)));
 								WRITE_BYTE(ObjectivePercent(m_iSurvivorsRemain, m_iRoundStartSurvivors));
 							}
 							if (roundlimit.value > 0)
-								WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+								WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 							else
 								WRITE_STRING("");
 						MESSAGE_END();
@@ -243,11 +243,11 @@ void CHalfLifeChilldemic::Think( void )
 							if (survivors_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Free their bones");
-									WRITE_STRING(UTIL_VarArgs("Survivors alive: %d", survivors_left));
+									WRITE_STRING("#O_FreeTheirBones");
+									WRITE_STRING(UTIL_ObjStr("#O_SurvivorsAlive", UTIL_dtos1(survivors_left)));
 									WRITE_BYTE(ObjectivePercent(survivors_left, m_iRoundStartSurvivors));
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -255,11 +255,11 @@ void CHalfLifeChilldemic::Think( void )
 							else if (survivors_left == 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Free their bones");
-									WRITE_STRING("Dispatch the last soul!");
+									WRITE_STRING("#O_FreeTheirBones");
+									WRITE_STRING("#O_DispatchTheLastSoul");
 									WRITE_BYTE(0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -267,10 +267,10 @@ void CHalfLifeChilldemic::Think( void )
 							else
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Virus completed!");
+									WRITE_STRING("#O_VirusCompleted");
 									WRITE_STRING("");
 									WRITE_BYTE(0);
-									WRITE_STRING(UTIL_VarArgs("Skeletons win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_SkeletonsWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								MESSAGE_END();
 							}
 						}
@@ -279,11 +279,11 @@ void CHalfLifeChilldemic::Think( void )
 							if (survivors_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Survive");
-									WRITE_STRING(UTIL_VarArgs("Survivors remain: %d", survivors_left));
+									WRITE_STRING("#O_Survive");
+									WRITE_STRING(UTIL_ObjStr("#O_SurvivorsRemain", UTIL_dtos1(survivors_left)));
 									WRITE_BYTE(ObjectivePercent(survivors_left, m_iRoundStartSurvivors));
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -293,11 +293,11 @@ void CHalfLifeChilldemic::Think( void )
 								if (skeletons_left > 0)
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("You remain! SURVIVE!");
-										WRITE_STRING(UTIL_VarArgs("Skeletons remain: %d", skeletons_left));
+										WRITE_STRING("#O_YouRemainSURVIVE");
+										WRITE_STRING(UTIL_ObjStr("#O_SkeletonsRemain", UTIL_dtos1(skeletons_left)));
 										WRITE_BYTE(ObjectivePercent(skeletons_left, m_iRoundStartSkeletons));
 										if (roundlimit.value > 0)
-											WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+											WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 										else
 											WRITE_STRING("");
 									MESSAGE_END();
@@ -305,10 +305,10 @@ void CHalfLifeChilldemic::Think( void )
 								else
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("Virus eradicated!");
+										WRITE_STRING("#O_VirusEradicated");
 										WRITE_STRING("");
 										WRITE_BYTE(0);
-										WRITE_STRING(UTIL_VarArgs("Survivors win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_SurvivorsWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									MESSAGE_END();
 								}
 							}
@@ -383,10 +383,10 @@ void CHalfLifeChilldemic::Think( void )
 				UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_EveryoneKilled");
 				UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_NoWinnersRound", "[Demic]");
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Everyone died!");
+					WRITE_STRING("#O_EveryoneDied");
 					WRITE_STRING("");
 					WRITE_BYTE(0);
-					WRITE_STRING("No winners in this round!");
+					WRITE_STRING("#O_NoWinnersInThisRound");
 				MESSAGE_END();
 				MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 					WRITE_BYTE(CLIENT_SOUND_HULIMATING_DEAFEAT);
@@ -502,11 +502,11 @@ void CHalfLifeChilldemic::Think( void )
 			SuckAllToSpectator();
 			m_flRoundTimeLimit = 0;
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Chilldemic");
-				WRITE_STRING("Waiting for other players");
+				WRITE_STRING("#O_Chilldemic");
+				WRITE_STRING("#O_WaitingForOtherPlayers");
 				WRITE_BYTE(0);
 				if (roundlimit.value > 0)
-					WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+					WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 				else
 					WRITE_STRING("");
 			MESSAGE_END();
@@ -549,11 +549,11 @@ void CHalfLifeChilldemic::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Chilldemic");
-			WRITE_STRING("Waiting for other players");
+			WRITE_STRING("#O_Chilldemic");
+			WRITE_STRING("#O_WaitingForOtherPlayers");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -587,9 +587,9 @@ void CHalfLifeChilldemic::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Chilldemic");
+			WRITE_STRING("#O_Chilldemic");
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 			WRITE_BYTE(0);

@@ -233,23 +233,23 @@ static BOOL BustersGrantEgonToLowestFragger( void )
 static const char* BustersObjectiveStatusText( int playerCount, int targetBusters, int holderCount, int looseCount, CBasePlayer* pPrimaryHolder )
 {
 	if ( targetBusters <= 0 || playerCount < 3 )
-		return "Busters waiting for players";
+		return "#O_BustersWaitingForPlayers";
 
 	if ( targetBusters <= 1 )
 	{
 		if ( pPrimaryHolder )
-			return UTIL_VarArgs( "%s is busting!", STRING( pPrimaryHolder->pev->netname ) );
+			return UTIL_ObjStr( "#O_IsBusting", STRING( pPrimaryHolder->pev->netname ) );
 		if ( looseCount > 0 )
-			return "The egon is free";
-		return "Selecting a buster...";
+			return "#O_TheEgonIsFree";
+		return "#O_SelectingABuster";
 	}
 
 	if ( holderCount > 0 )
-		return UTIL_VarArgs( "%d of %d busters are busting.", holderCount, targetBusters );
+		return UTIL_ObjStr( "#O_OfBustersAreBusting", UTIL_dtos1( holderCount ), UTIL_dtos2( targetBusters ) );
 	if ( looseCount > 0 )
-		return UTIL_VarArgs( "%d of %d egons are free.", looseCount, targetBusters );
+		return UTIL_ObjStr( "#O_OfEgonsAreFree", UTIL_dtos1( looseCount ), UTIL_dtos2( targetBusters ) );
 
-	return "Selecting busters...";
+	return "#O_SelectingBusters";
 }
 
 CMultiplayBusters::CMultiplayBusters()
@@ -265,10 +265,10 @@ void CMultiplayBusters::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("Bust 'em");
+			WRITE_STRING("#O_BustEm");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING(scorelimit.value > 0 ? UTIL_VarArgs("First to %d wins", (int)scorelimit.value) : "No score limit");
+			WRITE_STRING(scorelimit.value > 0 ? UTIL_ObjStr("#O_FirstToWins", UTIL_dtos1((int)scorelimit.value)) : "#O_NoScoreLimit");
 		MESSAGE_END();
 
 		MESSAGE_BEGIN(MSG_ONE, gmsgTeamNames, NULL, pPlayer->edict());
@@ -358,12 +358,7 @@ void CMultiplayBusters::SendObjectiveUpdate( void )
 	CBasePlayer* pPrimaryHolder = ( holderCount > 0 ) ? holders[0] : NULL;
 	const char *objectiveText = BustersObjectiveStatusText( playerCount, targetBusters, holderCount, looseCount, pPrimaryHolder );
 
-	char scoreLimitText[64];
-	if ( scorelimit.value > 0 )
-		_snprintf( scoreLimitText, sizeof( scoreLimitText ), "Scorelimit is %d", (int)scorelimit.value );
-	else
-		strcpy( scoreLimitText, "No score limit" );
-	scoreLimitText[sizeof( scoreLimitText ) - 1] = '\0';
+	const char *scoreLimitText = scorelimit.value > 0 ? UTIL_ObjStr( "#O_ScorelimitIs", UTIL_dtos1( (int)scorelimit.value ) ) : "#O_NoScoreLimit";
 
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
@@ -373,11 +368,11 @@ void CMultiplayBusters::SendObjectiveUpdate( void )
 
 		MESSAGE_BEGIN( MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict() );
 			if ( plr->IsSpectator() )
-				WRITE_STRING( "Watching Busters" );
+				WRITE_STRING( "#O_WatchingBusters" );
 			else if ( IsPlayerBusting( plr ) )
-				WRITE_STRING( targetBusters > 1 ? "You Are Busting!" : "You Are The Buster!" );
+				WRITE_STRING( targetBusters > 1 ? "#O_YouAreBusting" : "#O_YouAreTheBuster" );
 			else
-				WRITE_STRING( targetBusters > 1 ? "Defeat the busters" : "Defeat the buster" );
+				WRITE_STRING( targetBusters > 1 ? "#O_DefeatTheBusters" : "#O_DefeatTheBuster" );
 			WRITE_STRING( objectiveText );
 			WRITE_BYTE( 0 );
 			WRITE_STRING( scoreLimitText );
@@ -951,8 +946,8 @@ void CMultiplayBusters::ClientDisconnected( edict_t *pClient )
 				m_flEgonBustingCheckTime = -1.0f;
 
 				MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-					WRITE_STRING("Bust 'em");
-					WRITE_STRING("The Buster disconnected!!");
+					WRITE_STRING("#O_BustEm");
+					WRITE_STRING("#O_TheBusterDisconnected");
 					WRITE_BYTE(0);
 					WRITE_STRING("");
 				MESSAGE_END();

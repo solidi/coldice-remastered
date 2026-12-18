@@ -23,19 +23,184 @@ int CHudObjective::VidInit()
 	return 1;
 }
 
+// objectives.txt: one `Key "text"` per line, `//` comments. Loaded once; the language overlay
+// (<gamedir>_<language>/objectives.txt) replaces the English file through the engine filesystem.
+struct objective_text_t
+{
+	const char *key;
+	const char *text;
+};
+
+static objective_text_t *s_pObjectiveTexts = NULL;
+static int s_iObjectiveTextCount = 0;
+static char *s_pObjectiveHeap = NULL;
+static bool s_bObjectiveTextsLoaded = false;
+
+static void LoadObjectiveTexts( void )
+{
+	s_bObjectiveTextsLoaded = true;
+
+	int length = 0;
+	char szPath[] = "objectives.txt";
+	byte *pFile = gEngfuncs.COM_LoadFile( szPath, 5, &length );
+	if ( !pFile || length <= 0 )
+	{
+		gEngfuncs.Con_DPrintf( "objectives.txt not found; objective lines show their keys\n" );
+		return;
+	}
+
+	// Own copy: keys and texts are cut in place into it.
+	s_pObjectiveHeap = new char[length + 1];
+	memcpy( s_pObjectiveHeap, pFile, length );
+	s_pObjectiveHeap[length] = '\0';
+	gEngfuncs.COM_FreeFile( pFile );
+
+	int lines = 1;
+	for ( int i = 0; i < length; i++ )
+	{
+		if ( s_pObjectiveHeap[i] == '\n' )
+			lines++;
+	}
+	s_pObjectiveTexts = new objective_text_t[lines];
+
+	char *line = s_pObjectiveHeap;
+	while ( line && *line )
+	{
+		char *next = strchr( line, '\n' );
+		if ( next )
+			*next++ = '\0';
+
+		char *key = line;
+		while ( *key == ' ' || *key == '\t' )
+			key++;
+		char *keyEnd = key;
+		while ( *keyEnd && *keyEnd != ' ' && *keyEnd != '\t' && *keyEnd != '\r' )
+			keyEnd++;
+		char *open = strchr( keyEnd, '"' );
+		char *close = open ? strrchr( open + 1, '"' ) : NULL;
+		if ( key[0] != '/' && keyEnd > key && open && close && s_iObjectiveTextCount < lines )
+		{
+			*keyEnd = '\0';
+			*close = '\0';
+			s_pObjectiveTexts[s_iObjectiveTextCount].key = key;
+			s_pObjectiveTexts[s_iObjectiveTextCount].text = open + 1;
+			s_iObjectiveTextCount++;
+		}
+		line = next;
+	}
+}
+
+static const char *FindObjectiveText( const char *key )
+{
+	if ( !s_bObjectiveTextsLoaded )
+		LoadObjectiveTexts();
+
+	for ( int i = 0; i < s_iObjectiveTextCount; i++ )
+	{
+		if ( !strcmp( s_pObjectiveTexts[i].key, key ) )
+			return s_pObjectiveTexts[i].text;
+	}
+	return NULL;
+}
+
+// A '#' string is a key: objectives.txt first, then titles.txt; an unknown key shows its name.
+static const char *LookupObjectiveKey( const char *key, char *scratch, int scratchSize )
+{
+	const char *text = FindObjectiveText( key );
+	if ( text )
+		return text;
+
+	text = CHudTextMessage::LookupLine( key, NULL );
+	if ( text )
+	{
+		strncpy( scratch, text, scratchSize - 1 );
+		scratch[scratchSize - 1] = '\0';
+		return scratch;
+	}
+	return key;
+}
+
+// in: plain text (shown as is) or "#<Key>" followed by up to four parameters, each after
+// OBJ_PARAM_SEP ('\x01', dlls/util.h). Parameters that start with '#' are keys too. The
+// template is filled by hand (only %s and %%), so a bad translation cannot crash printf.
+void CHudObjective::ResolveText( const char *in, char *out, int outSize )
+{
+	if ( !in || in[0] != '#' )
+	{
+		strncpy( out, in ? in : "", outSize - 1 );
+		out[outSize - 1] = '\0';
+		return;
+	}
+
+	char work[192];
+	strncpy( work, in + 1, sizeof( work ) - 1 );
+	work[sizeof( work ) - 1] = '\0';
+
+	const char *params[4] = { NULL, NULL, NULL, NULL };
+	char paramScratch[4][128];
+	int paramCount = 0;
+	char *sep = strchr( work, '\x01' );
+	if ( sep )
+	{
+		*sep = '\0';
+		char *param = sep + 1;
+		while ( param && paramCount < 4 )
+		{
+			char *nextParam = strchr( param, '\x01' );
+			if ( nextParam )
+				*nextParam++ = '\0';
+			params[paramCount] = param[0] == '#' ? LookupObjectiveKey( param + 1, paramScratch[paramCount], sizeof( paramScratch[0] ) ) : param;
+			paramCount++;
+			param = nextParam;
+		}
+	}
+
+	char keyScratch[192];
+	const char *templ = LookupObjectiveKey( work, keyScratch, sizeof( keyScratch ) );
+
+	int n = 0, next = 0;
+	for ( const char *p = templ; *p && n < outSize - 1; p++ )
+	{
+		if ( p[0] == '%' && p[1] == 's' )
+		{
+			const char *param = next < paramCount ? params[next] : "";
+			next++;
+			while ( *param && n < outSize - 1 )
+				out[n++] = *param++;
+			p++;
+		}
+		else if ( p[0] == '%' && p[1] == '%' )
+		{
+			out[n++] = '%';
+			p++;
+		}
+		else
+			out[n++] = *p;
+	}
+	// Never end on a cut UTF-8 sequence.
+	if ( n == outSize - 1 )
+	{
+		int lead = n;
+		while ( lead > 0 && ( (unsigned char)out[lead - 1] & 0xC0 ) == 0x80 )
+			lead--;
+		if ( lead > 0 && (unsigned char)out[lead - 1] >= 0xC0 )
+		{
+			unsigned char c = (unsigned char)out[lead - 1];
+			int need = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+			if ( n - ( lead - 1 ) < need )
+				n = lead - 1;
+		}
+	}
+	out[n] = '\0';
+}
+
 int CHudObjective::MsgFunc_Objective(const char *pszName,  int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
-	const char *goal = READ_STRING();
-	strncpy( m_szGoalMessage, goal ? goal : "", sizeof(m_szGoalMessage) - 1 );
-	m_szGoalMessage[sizeof(m_szGoalMessage) - 1] = '\0';
-	const char *info = READ_STRING();
-	strncpy( m_szInfoMessage, info ? info : "", sizeof(m_szInfoMessage) - 1 );
-	m_szInfoMessage[sizeof(m_szInfoMessage) - 1] = '\0';
+	ResolveText( READ_STRING(), m_szGoalMessage, sizeof( m_szGoalMessage ) );
+	ResolveText( READ_STRING(), m_szInfoMessage, sizeof( m_szInfoMessage ) );
 	m_iPercent = READ_BYTE();
-	const char *wins = READ_STRING();
-	strncpy( m_szWinsMessage, wins ? wins : "", sizeof(m_szWinsMessage) - 1 );
-	m_szWinsMessage[sizeof(m_szWinsMessage) - 1] = '\0';
+	ResolveText( READ_STRING(), m_szWinsMessage, sizeof( m_szWinsMessage ) );
 	return 1;
 }
 

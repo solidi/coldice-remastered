@@ -419,10 +419,11 @@ buildDefaultFont:
 
 #ifdef _WIN32
 			// Cyrillic glyphs in the Windows-1251 cells; VGUI1 text is converted with Utf8ToVgui
-			// because the engine lays out VGUI1 text one glyph per byte.
+			// because the engine lays out VGUI1 text one glyph per byte. Latin-1 languages
+			// (German, Spanish) keep the stock glyphs in those cells.
 			unsigned char *pPatched = NULL;
 			int patchedLength = 0;
-			if ( pFontData && PatchBitmapFontCyrillic( pFontData, fontFileLength, m_pSchemeList[i].fontName,
+			if ( pFontData && !VguiCharsetIsLatin() && PatchBitmapFontCyrillic( pFontData, fontFileLength, m_pSchemeList[i].fontName,
 					m_pSchemeList[i].fontWeight, &pPatched, &patchedLength ) )
 			{
 				pFontData = pPatched;

@@ -79,10 +79,10 @@ void CHalfLifeShidden::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER,
 				"#CI_DoledTheMostFrags", STRING(highballer->pev->netname));
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Shidden Completed!");
-				WRITE_STRING(UTIL_VarArgs("%s win!", highballer->pev->fuser4 == SHIDDEN_DEALTER ? "Dealters" : "Smelters"));
+				WRITE_STRING("#O_ShiddenCompleted");
+				WRITE_STRING((highballer->pev->fuser4 == SHIDDEN_DEALTER) ? "#O_DealtersWin" : "#O_SmeltersWin");
 				WRITE_BYTE(0);
-				WRITE_STRING(UTIL_VarArgs("%s doled the most frags!\n", STRING(highballer->pev->netname)));
+				WRITE_STRING(UTIL_ObjStr("#O_DoledTheMostFrags", STRING(highballer->pev->netname)));
 			MESSAGE_END();
 
 			DisplayWinnersGoods( highballer );
@@ -116,24 +116,23 @@ void CHalfLifeShidden::DetermineWinner( void )
 			UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_Victors");
 			UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundWinners", "[Shidden]");
 			MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-				WRITE_STRING("Shidden Completed!");
+				WRITE_STRING("#O_ShiddenCompleted");
 				if (m_iDealtersRemain == 0 && m_iSmeltersRemain == 0)
 				{
-					WRITE_STRING("Mutual destruction!");
+					WRITE_STRING("#O_MutualDestruction");
 				}
 				else if (m_iDealtersRemain > 0 && m_iSmeltersRemain > 0)
 				{
 					// Both teams still have players alive (e.g., timer expired) — treat as a tie/timeout.
-					WRITE_STRING("Round ends in a tie!");
+					WRITE_STRING("#O_RoundEndsInATie");
 				}
 				else
 				{
 					// Only one team has survivors; report that team as the winner.
-					const char *pszWinningTeamName = (m_iDealtersRemain > 0) ? "Dealters" : "Smelters";
-					WRITE_STRING(UTIL_VarArgs("%s win!", pszWinningTeamName));
+					WRITE_STRING((m_iDealtersRemain > 0) ? "#O_DealtersWin" : "#O_SmeltersWin");
 				}
 				WRITE_BYTE(0);
-				WRITE_STRING("Numerous victors!");
+				WRITE_STRING("#O_NumerousVictors");
 			MESSAGE_END();
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE(CLIENT_SOUND_CLAPPING);
@@ -145,10 +144,10 @@ void CHalfLifeShidden::DetermineWinner( void )
 		UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_NoWinner");
 		UTIL_ClientPrintAll(HUD_PRINTTALK, "#CI_RoundNoWinners", "[Shidden]");
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Shidden Completed!");
+			WRITE_STRING("#O_ShiddenCompleted");
 			WRITE_STRING("");
 			WRITE_BYTE(0);
-			WRITE_STRING("No one has won!");
+			WRITE_STRING("#O_NoOneHasWon");
 		MESSAGE_END();
 	}
 }
@@ -229,11 +228,11 @@ void CHalfLifeShidden::Think( void )
 							if (smelters_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Fart on 'em");
-									WRITE_STRING(UTIL_VarArgs("Smelters alive: %d", smelters_left));
+									WRITE_STRING("#O_FartOnEm");
+									WRITE_STRING(UTIL_ObjStr("#O_SmeltersAlive", UTIL_dtos1(smelters_left)));
 									WRITE_BYTE(float(smelters_left) / smelterDenom * 100);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -241,11 +240,11 @@ void CHalfLifeShidden::Think( void )
 							else if (smelters_left == 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Fart on 'em");
-									WRITE_STRING("Dispatch the last smelter!");
+									WRITE_STRING("#O_FartOnEm");
+									WRITE_STRING("#O_DispatchTheLastSmelter");
 									WRITE_BYTE(0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -253,13 +252,13 @@ void CHalfLifeShidden::Think( void )
 							else
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Dealting completed!");
+									WRITE_STRING("#O_DealtingCompleted");
 									WRITE_STRING("");
 									WRITE_BYTE(0);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Dealters win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_DealtersWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
-										WRITE_STRING("Dealters win round!");
+										WRITE_STRING("#O_DealtersWinRound");
 								MESSAGE_END();
 							}
 						}
@@ -268,11 +267,11 @@ void CHalfLifeShidden::Think( void )
 							if (dealters_left > 1)
 							{
 								MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-									WRITE_STRING("Smell it");
-									WRITE_STRING(UTIL_VarArgs("Dealters remain: %d", dealters_left));
+									WRITE_STRING("#O_SmellIt");
+									WRITE_STRING(UTIL_ObjStr("#O_DealtersRemain", UTIL_dtos1(dealters_left)));
 									WRITE_BYTE(float(dealters_left) / dealterDenom * 100);
 									if (roundlimit.value > 0)
-										WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+										WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 									else
 										WRITE_STRING("");
 								MESSAGE_END();
@@ -282,11 +281,11 @@ void CHalfLifeShidden::Think( void )
 								if (dealters_left > 0)
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("Find that dealter!");
-										WRITE_STRING(UTIL_VarArgs("Dealter remain: %d", dealters_left));
+										WRITE_STRING("#O_FindThatDealter");
+										WRITE_STRING(UTIL_ObjStr("#O_DealterRemain", UTIL_dtos1(dealters_left)));
 										WRITE_BYTE(float(dealters_left) / dealterDenom * 100);
 										if (roundlimit.value > 0)
-											WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+											WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 										else
 											WRITE_STRING("");
 									MESSAGE_END();
@@ -294,13 +293,13 @@ void CHalfLifeShidden::Think( void )
 								else
 								{
 									MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
-										WRITE_STRING("Dealters eradicated!");
+										WRITE_STRING("#O_DealtersEradicated");
 										WRITE_STRING("");
 										WRITE_BYTE(0);
 										if (roundlimit.value > 0)
-											WRITE_STRING(UTIL_VarArgs("Smelters win round %d of %d!", m_iSuccessfulRounds+1, (int)roundlimit.value));
+											WRITE_STRING(UTIL_ObjStr("#O_SmeltersWinRoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 										else
-											WRITE_STRING("Smelters win round!");
+											WRITE_STRING("#O_SmeltersWinRound");
 									MESSAGE_END();
 								}
 							}
@@ -315,9 +314,9 @@ void CHalfLifeShidden::Think( void )
 						MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict());
 							if (m_iSmeltersRemain >= 1 && m_iDealtersRemain <= 0)
 							{
-								WRITE_STRING("Smelters have won!");
+								WRITE_STRING("#O_SmeltersHaveWon");
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 								WRITE_BYTE(0);
@@ -325,9 +324,9 @@ void CHalfLifeShidden::Think( void )
 							}
 							else if (m_iDealtersRemain >= 1 && m_iSmeltersRemain <= 0)
 							{
-								WRITE_STRING("Dealters have won!");
+								WRITE_STRING("#O_DealtersHaveWon");
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 								WRITE_BYTE(0);
@@ -335,13 +334,13 @@ void CHalfLifeShidden::Think( void )
 							}
 							else
 							{
-								WRITE_STRING(UTIL_VarArgs("Dealters left: %d", m_iDealtersRemain));
-								WRITE_STRING(UTIL_VarArgs("Smelters left: %d", m_iSmeltersRemain));
+								WRITE_STRING(UTIL_ObjStr("#O_DealtersLeft", UTIL_dtos1(m_iDealtersRemain)));
+								WRITE_STRING(UTIL_ObjStr("#O_SmeltersLeft", UTIL_dtos1(m_iSmeltersRemain)));
 								// Spectator bar reflects total survivors as a fraction of the
 								// round-start total — 100% at the start, 0% on mutual wipe.
 								WRITE_BYTE(float(m_iSmeltersRemain + m_iDealtersRemain) / totalDenom * 100);
 								if (roundlimit.value > 0)
-									WRITE_STRING(UTIL_VarArgs("Round %d of %d", m_iSuccessfulRounds+1, (int)roundlimit.value));
+									WRITE_STRING(UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds+1), UTIL_dtos2((int)roundlimit.value)));
 								else
 									WRITE_STRING("");
 							}
@@ -566,11 +565,11 @@ void CHalfLifeShidden::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN(MSG_BROADCAST, gmsgObjective);
-			WRITE_STRING("Shidden");
-			WRITE_STRING("Need at least 3 players");
+			WRITE_STRING("#O_Shidden");
+			WRITE_STRING("#O_NeedAtLeast3Players");
 			WRITE_BYTE(0);
 			if (roundlimit.value > 0)
-				WRITE_STRING(UTIL_VarArgs("%d Rounds", (int)roundlimit.value));
+				WRITE_STRING(UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)));
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -587,8 +586,8 @@ void CHalfLifeShidden::InitHUD( CBasePlayer *pPlayer )
 	if (!FBitSet(pPlayer->pev->flags, FL_FAKECLIENT))
 	{
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, pPlayer->edict());
-			WRITE_STRING("The Shidden");
-			WRITE_STRING("You're spectating");
+			WRITE_STRING("#O_TheShidden");
+			WRITE_STRING("#O_YouReSpectating");
 			WRITE_BYTE(0);
 			WRITE_STRING("");
 		MESSAGE_END();

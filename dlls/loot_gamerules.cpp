@@ -524,8 +524,8 @@ void CHalfLifeLoot::ExposeLoot( void )
 		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 		if ( !plr || !plr->IsPlayer() || FBitSet(plr->pev->flags, FL_FAKECLIENT) ) continue;
 		MESSAGE_BEGIN( MSG_ONE, gmsgObjective, NULL, plr->edict() );
-			WRITE_STRING( "Loot Exposed!" );
-			WRITE_STRING( "Crates shattered - grab it!" );
+			WRITE_STRING( "#O_LootExposed" );
+			WRITE_STRING( "#O_CratesShatteredGrabIt" );
 			WRITE_BYTE( 0 );
 			WRITE_STRING( "" );
 		MESSAGE_END();
@@ -1243,10 +1243,10 @@ void CHalfLifeLoot::OnGoalReached( CBasePlayer *pPlayer )
 	    "#CI_Loot_DeliveredTheLootTeam", STRING(pPlayer->pev->netname), s_TeamNames[teamIdx] );
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
-		WRITE_STRING( "Loot Scored!" );
-		WRITE_STRING( UTIL_VarArgs("Team %s wins!", s_TeamNames[teamIdx]) );
+		WRITE_STRING( "#O_LootScored" );
+		WRITE_STRING( UTIL_ObjStr("#O_TeamWins", s_TeamNames[teamIdx]) );
 		WRITE_BYTE( 0 );
-		WRITE_STRING( UTIL_VarArgs("%s delivered the loot!", STRING(pPlayer->pev->netname)) );
+		WRITE_STRING( UTIL_ObjStr("#O_DeliveredTheLoot", STRING(pPlayer->pev->netname)) );
 	MESSAGE_END();
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
@@ -1338,10 +1338,10 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 			UTIL_ClientPrintAll( HUD_PRINTTALK,
 			    "#CI_Loot_TeamWinsByHold", s_TeamNames[winningTeam], UTIL_VarArgs("%.0f", bestTime) );
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
-				WRITE_STRING( "Loot Complete!" );
-				WRITE_STRING( UTIL_VarArgs("Team %s wins!", s_TeamNames[winningTeam]) );
+				WRITE_STRING( "#O_LootComplete" );
+				WRITE_STRING( UTIL_ObjStr("#O_TeamWins", s_TeamNames[winningTeam]) );
 				WRITE_BYTE( 0 );
-				WRITE_STRING( UTIL_VarArgs("Hold time: %.0fs", bestTime) );
+				WRITE_STRING( UTIL_ObjStr("#O_HoldTimeS", UTIL_dtos1((int)((bestTime) + 0.5f))) );
 			MESSAGE_END();
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgPlayClientSound );
 				WRITE_BYTE( CLIENT_SOUND_OUTSTANDING );
@@ -1353,8 +1353,8 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 			UTIL_ClientPrintAll( HUD_PRINTCENTER, "#CI_NoWinnerRound" );
 			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_RoundNoWinners", "[Loot]" );
 			MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
-				WRITE_STRING( "Loot Complete!" );
-				WRITE_STRING( "No winner this round" );
+				WRITE_STRING( "#O_LootComplete" );
+				WRITE_STRING( "#O_NoWinnerThisRound" );
 				WRITE_BYTE( 0 );
 				WRITE_STRING( "" );
 			MESSAGE_END();
@@ -1437,8 +1437,8 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 			CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 			if ( !plr || !plr->IsPlayer() || FBitSet(plr->pev->flags, FL_FAKECLIENT) ) continue;
 			MESSAGE_BEGIN( MSG_ONE, gmsgObjective, NULL, plr->edict() );
-				WRITE_STRING( "Round Over" );
-				WRITE_STRING( pWinner ? UTIL_VarArgs("Team %s wins", pWinner) : "No winner" );
+				WRITE_STRING( "#O_RoundOver" );
+				WRITE_STRING( pWinner ? UTIL_ObjStr("#O_TeamWinsShort", pWinner) : "#O_NoWinner" );
 				WRITE_BYTE( 0 );
 				WRITE_STRING( "" );
 			MESSAGE_END();
@@ -1533,39 +1533,35 @@ void CHalfLifeLoot::SendObjectiveUpdate( void )
 		if ( FBitSet(plr->pev->flags, FL_FAKECLIENT) )
 			continue;
 
-		const char *title  = "Loot";
+		const char *title  = "#O_Loot";
 		const char *detail = "";
 
 		if ( !pHolder )
 		{
 			if ( lootFree )
 			{
-				title  = "Loot is free!";
-				detail = "Grab the loot!";
+				title  = "#O_LootIsFree";
+				detail = "#O_GrabTheLoot";
 			}
 			else
 			{
-				title  = "Find the loot";
-				detail = "Break crates to find loot!";
+				title  = "#O_FindTheLoot";
+				detail = "#O_BreakCratesToFindLoot";
 			}
 		}
 		else if ( plr->m_iLootTeam == pHolder->m_iLootTeam )
 		{
 			if ( plr == pHolder )
-				detail = "You have the loot!";
+				detail = "#O_YouHaveTheLoot";
 			else
-				detail = UTIL_VarArgs("Cover %s!", STRING(pHolder->pev->netname));
-			title = "Get to the goal!";
+				detail = UTIL_ObjStr("#O_Cover", STRING(pHolder->pev->netname));
+			title = "#O_GetToTheGoal";
 		}
 		else
 		{
-			// Use a local buffer for title so the second UTIL_VarArgs call
-			// (for detail) does not overwrite the shared static VarArgs buffer
-			// that title already points into.
-			static char titleBuf[64];
-			snprintf( titleBuf, sizeof(titleBuf), "Frag %s!", STRING(pHolder->pev->netname) );
-			title  = titleBuf;
-			detail = UTIL_VarArgs("%s has the loot!", STRING(pHolder->pev->netname));
+			// UTIL_ObjStr rotates four buffers, so title and detail can both use it.
+			title  = UTIL_ObjStr("#O_Frag", STRING(pHolder->pev->netname));
+			detail = UTIL_ObjStr("#O_HasTheLoot", STRING(pHolder->pev->netname));
 		}
 
 		MESSAGE_BEGIN( MSG_ONE_UNRELIABLE, gmsgObjective, NULL, plr->edict() );
@@ -1574,7 +1570,7 @@ void CHalfLifeLoot::SendObjectiveUpdate( void )
 			if ( m_iTotalCrates > 0 && !m_bLootExposed && !(CBaseEntity *)m_hLootHolder )
 			{
 				WRITE_BYTE( ((m_iTotalCrates - m_iCratesLeft) / (float)m_iTotalCrates) * 100 );
-				WRITE_STRING( UTIL_VarArgs("%d of %d crates left", m_iCratesLeft, m_iTotalCrates) );
+				WRITE_STRING( UTIL_ObjStr("#O_OfCratesLeft", UTIL_dtos1(m_iCratesLeft), UTIL_dtos2(m_iTotalCrates)) );
 			}
 			else
 			{
@@ -1774,8 +1770,8 @@ void CHalfLifeLoot::Think( void )
 					CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 					if ( !plr || !plr->IsPlayer() || FBitSet(plr->pev->flags, FL_FAKECLIENT) ) continue;
 					MESSAGE_BEGIN( MSG_ONE, gmsgObjective, NULL, plr->edict() );
-						WRITE_STRING( "Round Over" );
-						WRITE_STRING( UTIL_VarArgs("Team %s won the round!", s_TeamNames[lastTeamIdx]) );
+						WRITE_STRING( "#O_RoundOver" );
+						WRITE_STRING( UTIL_ObjStr("#O_TeamWonTheRound", s_TeamNames[lastTeamIdx]) );
 						WRITE_BYTE( 0 );
 						WRITE_STRING( "" );
 					MESSAGE_END();
@@ -1856,11 +1852,11 @@ void CHalfLifeLoot::Think( void )
 		SuckAllToSpectator();
 		m_flRoundTimeLimit = 0;
 		MESSAGE_BEGIN( MSG_BROADCAST, gmsgObjective );
-			WRITE_STRING( "Loot" );
-			WRITE_STRING( "Waiting for players (4 minimum)" );
+			WRITE_STRING( "#O_Loot" );
+			WRITE_STRING( "#O_WaitingForPlayers4Minimum" );
 			WRITE_BYTE( 0 );
 			if ( roundlimit.value > 0 )
-				WRITE_STRING( UTIL_VarArgs("%d Rounds", (int)roundlimit.value) );
+				WRITE_STRING( UTIL_ObjStr("#O_Rounds", UTIL_dtos1((int)roundlimit.value)) );
 			else
 				WRITE_STRING("");
 		MESSAGE_END();
@@ -1905,15 +1901,14 @@ void CHalfLifeLoot::InitHUD( CBasePlayer *pPlayer )
 	if ( !FBitSet(pPlayer->pev->flags, FL_FAKECLIENT) )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgObjective, NULL, pPlayer->edict() );
-			WRITE_STRING( "Loot" );
+			WRITE_STRING( "#O_Loot" );
 			if ( roundlimit.value > 0 )
-				WRITE_STRING( UTIL_VarArgs("Round %d of %d",
-				              m_iSuccessfulRounds + 1, (int)roundlimit.value) );
+				WRITE_STRING( UTIL_ObjStr("#O_RoundOf", UTIL_dtos1(m_iSuccessfulRounds + 1), UTIL_dtos2((int)roundlimit.value)) );
 			else
 				WRITE_STRING( "" );
 			WRITE_BYTE( 0 );
 			if ( g_GameInProgress && m_iTotalCrates > 0 && !m_bLootExposed && !(CBaseEntity *)m_hLootHolder )
-				WRITE_STRING( UTIL_VarArgs("%d of %d crates left", m_iCratesLeft, m_iTotalCrates) );
+				WRITE_STRING( UTIL_ObjStr("#O_OfCratesLeft", UTIL_dtos1(m_iCratesLeft), UTIL_dtos2(m_iTotalCrates)) );
 			else
 				WRITE_STRING( "" );
 		MESSAGE_END();
