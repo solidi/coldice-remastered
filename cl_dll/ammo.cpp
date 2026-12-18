@@ -980,6 +980,7 @@ static void DrawCrosshairAmmoWarning( WEAPON *pw, int minY )
 		text = CHudTextMessage::LookupLine("CI_Ammo_None", "NO AMMO");
 
 	int w = 0, h = 0;
+	CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
 	GetConsoleStringSize(text, &w, &h);
 
 	bool leftHanded = m_pCvarRighthand && m_pCvarRighthand->value == 0;
@@ -1051,6 +1052,8 @@ int CHudAmmo::Draw(float flTime)
 
 	if (crosshair_enabled)
 	{
+		CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
+
 		if (MutatorEnabled(MUTATOR_DONTSHOOT))
 		{
 			SPR_Set(gHUD.GetSprite(gHUD.GetSpriteIndex("dontshoot")), r, g, b);
@@ -1115,6 +1118,7 @@ int CHudAmmo::Draw(float flTime)
 		wrect_t *primary = &gHUD.GetSpriteRect(m_hCrosshairLeft);
 		if (crosshair_enabled)
 		{
+			CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
 			float amount = gWR.CountAmmo(pw->iAmmoType) / float(pw->iMax1);
 			UnpackRGB(r2, g2, b2, HudColor());
 			if (amount <= 0.10)
@@ -1139,6 +1143,7 @@ int CHudAmmo::Draw(float flTime)
 		{
 			if (crosshair_enabled)
 			{
+				CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
 				int dif = fmin(fmax(1, (barSize * (pw->iClip / float(pw->iMaxClip)))), barSize - 1);
 				clip->top = barSize - dif;
 				clip->bottom = clip->right = 64;
@@ -1178,6 +1183,7 @@ int CHudAmmo::Draw(float flTime)
 		{
 			if (crosshair_enabled && primary->top > 0)
 			{
+				CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
 				SPR_Set(gHUD.GetSprite(m_hCrosshairRight), r2, g2, b2);
 				SPR_DrawAdditive(0, (ScreenWidth / 2) - 32, ((ScreenHeight / 2) - 23) + primary->top, primary);
 			}
@@ -1312,6 +1318,9 @@ int CHudAmmo::DrawWList(float flTime)
 
 	x = 10 + g_xP; //!!!
 	y = 10 + g_yP; //!!!
+
+	// The menu spans several screen thirds; keep every bucket on the top-left anchor
+	CHudAnchor anchor(HUD_ANCHOR_START, HUD_ANCHOR_START);
 	
 
 	// Ensure that there are available choices in the active slot

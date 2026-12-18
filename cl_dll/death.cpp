@@ -144,6 +144,8 @@ int CHudDeathNotice :: Draw( float flTime )
 		// Only draw if the viewport will let me
 		if ( gViewPort && gViewPort->AllowedToPrintText() )
 		{
+			// Names, icons and backdrop are laid out from the right edge as one row
+			CHudAnchor anchor(HUD_ANCHOR_END, HUD_ANCHOR_START);
 			int start = 0;
 			int topMargin = DEATHNOTICE_TOP;
 
@@ -237,6 +239,7 @@ int CHudDeathNotice :: Draw( float flTime )
 
 	// Visualize only if we are on a spree.
 	if (m_iKillCount >= DOUBLE_KILL && m_fLastKillTime > gEngfuncs.GetClientTime()) {
+		CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_CENTER);
 		UnpackRGB( r, g, b, HudColor() );
 
 		// Draw circle

@@ -117,6 +117,7 @@ int CHudStatusIcons::Draw( float flTime )
 		int r, g, b;
 		UnpackRGB(r,g,b, HudColor());
 		ScaleColors(r, g, b, MIN_ALPHA);
+		CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
 		FillRGBA(0, ScreenHeight - (ScreenHeight * ((gHUD.m_flTime - gHUD.m_ChaosStartTime) / gHUD.m_ChaosIncrement)), XRES(3), ScreenHeight * ((gHUD.m_flTime - gHUD.m_ChaosStartTime) / gHUD.m_ChaosIncrement), r, g, b, MAX_ALPHA);
 	}
 
@@ -130,6 +131,7 @@ int CHudStatusIcons::Draw( float flTime )
 		max = 2;
 	else if (ScreenHeight == 600)
 		max = 3;
+	CHudAnchor anchor(HUD_ANCHOR_START, HUD_ANCHOR_CENTER);
 	for ( int i = 0; i < MAX_ICONSPRITES; i++ )
 	{
 		if ( m_IconList[i].spr )
@@ -273,6 +275,9 @@ void CHudStatusIcons::DrawCenterIcons( void )
 	int count = 0;
 	int totalWidth = 0;
 	int labelHeight = 0;
+
+	// The row is laid out around the screen centre on the health / ammo baseline
+	CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_END);
 
 	for (int i = 0; i < MAX_CENTERICONS && count < MAX_CENTERICONS_VISIBLE; i++)
 	{

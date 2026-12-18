@@ -183,7 +183,8 @@ void CHudRadar::DrawInWorldIndicator(Vector worldOrigin, float distance, int spe
 	float pulse = sin(gEngfuncs.GetClientTime() * 3.5f) * 0.3f + 0.7f;
 	alpha = (int)(alpha * pulse);
 	
-	// Draw downward-pointing triangle (tip at bottom)
+	// Draw downward-pointing triangle (tip at bottom) over the projected world position
+	CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
 	int triW = XRES(10);
 	int triH = YRES(8);
 	for (int i = 0; i < triH; i++)
@@ -214,6 +215,9 @@ void CHudRadar::DrawCompass(void)
 {
 	int r, g, b;
 	UnpackRGB(r, g, b, HudColor());
+
+	// The whole compass scales about the top centre of the screen
+	CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_START);
 
 	// Get player yaw
 	Vector vAngles;
@@ -263,11 +267,12 @@ void CHudRadar::DrawCompass(void)
 			int tickH = COMPASS_CARDINAL_TICK_HEIGHT;
 			FillRGBA(tickX, barY - tickH, 1, tickH, r, g, b, COMPASS_CARDINAL_ALPHA);
 
-			// Draw cardinal letter above the tick
+			// Draw cardinal letter above the tick (engine text keeps its pixel size)
 			int charWidth = gHUD.m_scrinfo.charWidths[(unsigned char)cardinalLabel[0]];
-			int textY = barY - tickH - gHUD.m_scrinfo.iCharHeight;
+			int textX = tickX, textY = barY - tickH;
+			TRI_HudMapRect(&textX, &textY, NULL, NULL);
 			char buf[2] = { cardinalLabel[0], '\0' };
-			gHUD.DrawHudString(tickX - charWidth / 2, textY, ScreenWidth, buf, r, g, b);
+			gHUD.DrawHudString(textX - charWidth / 2, textY - gHUD.m_scrinfo.iCharHeight, ScreenWidth, buf, r, g, b);
 		}
 		else
 		{
@@ -349,8 +354,10 @@ void CHudRadar::DrawCompass(void)
 		{
 			char distText[16];
 			sprintf(distText, "%d ft", distanceFeet);
-			int textWidth = gHUD.m_scrinfo.charWidths['0'] * strlen(distText);
-			gHUD.DrawHudString(targetX - textWidth / 2, triTop + triH + 1, ScreenWidth, distText, tr, tg, tb);
+			int textWidth = gHUD.HudStringWidth(distText);
+			int textX = targetX, textY = triTop + triH + 1;
+			TRI_HudMapRect(&textX, &textY, NULL, NULL);
+			gHUD.DrawHudString(textX - textWidth / 2, textY, ScreenWidth, distText, tr, tg, tb);
 		}
 	}
 }
@@ -379,6 +386,9 @@ void CHudRadar::DrawBehindIndicator(float angle, float distance, int special)
 	int margin = BEHIND_INDICATOR_SCREEN_MARGIN;
 	int triW = BEHIND_INDICATOR_SIZE_WIDTH;
 	int triH = BEHIND_INDICATOR_SIZE_HEIGHT;
+
+	// The arrow slides along the screen edges, so it is placed in raw screen pixels
+	CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
 
 	// Map behind angle to a U-shaped path along screen edges:
 	//   Side edge (mid-height -> bottom corner) then bottom edge (corner -> center)
@@ -619,6 +629,8 @@ int CHudRadar::Draw(float flTime)
 		DrawCompass();
 
 	UnpackRGB(r, g, b, HudColor());
+
+	CHudAnchor anchor(HUD_ANCHOR_START, HUD_ANCHOR_START);
 
 	x = 0;
 	y = 16;

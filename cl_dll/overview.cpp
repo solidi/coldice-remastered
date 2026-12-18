@@ -141,6 +141,7 @@ int CHudOverview::Draw(float flTime)
 			// draw the players name and health underneath
 			char string[256];
 			sprintf(string, "%s (%i%%)", g_PlayerInfoList[i].name, pl->curstate.health);
+			CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
 			DrawConsoleString(x, y + (1.1 * scale), string);
 		}
 	}

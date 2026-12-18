@@ -57,6 +57,8 @@ int CHudNukeCrosshair::Draw(float flTime)
 		*/
 
 		SPR_Set(m_hStatic, r, g, b);
+		// Full-screen tiling, drawn in screen pixels
+		CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
 		// play at 15fps
 		frame = (int)(flTime * 15) % SPR_Frames(m_hStatic);
 		y = x = 0;

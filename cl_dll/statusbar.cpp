@@ -203,6 +203,7 @@ int CHudStatusBar :: Draw( float fTime )
 
 		if (m_iStatusValues[2] > 0)
 		{
+			CHudAnchor anchor(HUD_ANCHOR_CENTER, HUD_ANCHOR_START);
 			int r, g, b, a = 200;
 			int y = YRES(70);
 			int y2 = YRES(82);

@@ -134,7 +134,7 @@ static void DrawFadeToBlackOverlay(int alpha)
 	glEnable(GL_DEPTH_TEST);
 	glDisable(GL_BLEND);
 #else
-	FillRGBA(0, 0, ScreenWidth, ScreenHeight, 0, 0, 0, alpha);
+	FillRGBA_OLD(0, 0, ScreenWidth, ScreenHeight, 0, 0, 0, alpha);
 #endif
 }
 
@@ -528,7 +528,6 @@ int CHud :: DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int
 {
 	char szString[32];
 	sprintf( szString, "%d", iNumber );
-	// TRI_SprAdjustSize(&xpos, &ypos, 0, 0);
 	return DrawHudStringReverse( xpos, ypos, iMinX, szString, r, g, b );
 
 }

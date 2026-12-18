@@ -300,6 +300,9 @@ int CHudScoreboard :: Draw( float fTime )
 		return 1;
 	}
 
+	// Rows mix fills with engine text that cannot scale, so the board stays in screen pixels
+	CHudAnchor anchor( HUD_ANCHOR_NONE, HUD_ANCHOR_NONE );
+
 	int can_show_packetloss = 0;
 	int FAR_RIGHT;
 

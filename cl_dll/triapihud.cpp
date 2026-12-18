@@ -11,6 +11,7 @@
 
 #include "com_model.h"
 
+#include <math.h>
 typedef struct
 {
 	short type;
@@ -44,61 +45,109 @@ void TRI_GetSpriteParms(model_t* pSprite, int* frameWidth, int* frameHeight)
 	*frameHeight = pSpr->height;
 }
 
-void TRI_SprAdjustSize(int* x, int* y, int* w, int* h, bool changepos, bool swap)
+#define HUDSCALE_MIN 0.25f
+#define HUDSCALE_MAX 4.0f
+
+static int g_iHudAnchorX = HUD_ANCHOR_AUTO;
+static int g_iHudAnchorY = HUD_ANCHOR_AUTO;
+
+bool TRI_HudScaleEnabled(void)
 {
-	float xscale, yscale;
+	return cl_hudscale && cl_hudscale->value > 0;
+}
 
-	// No adjust when scaling off
-	if (!cl_hudscale)
-		return;
+// cl_hudscale is a plain multiplier of the stock HUD size: 1 draws everything exactly where
+// and as big as cl_hudscale 0 does, 2 doubles it. HUD_ANCHOR_NONE scopes draw unscaled.
+float TRI_HudScale(void)
+{
+	if (!TRI_HudScaleEnabled())
+		return 1.0f;
 
-	if (cl_hudscale && !cl_hudscale->value)
-		return;
+	if (g_iHudAnchorX == HUD_ANCHOR_NONE || g_iHudAnchorY == HUD_ANCHOR_NONE)
+		return 1.0f;
 
-	if (!x && !y && !w && !h)
-		return;
+	return fmin(fmax(cl_hudscale->value, HUDSCALE_MIN), HUDSCALE_MAX);
+}
 
-	float yfactor = 0;
-	if ((float)ScreenHeight != 0)
-		yfactor = (float)ScreenWidth / (float)ScreenHeight;
+void TRI_GetHudAnchor(int* x, int* y)
+{
+	*x = g_iHudAnchorX;
+	*y = g_iHudAnchorY;
+}
 
-	xscale = ((float)ScreenWidth / 1080.0f) * cl_hudscale->value;
-	yscale = (((float)ScreenHeight / 1080.0f) * cl_hudscale->value) * yfactor;
+void TRI_SetHudAnchor(int x, int y)
+{
+	g_iHudAnchorX = x;
+	g_iHudAnchorY = y;
+}
 
-	if (!changepos)
+// AUTO picks the anchor from the thirds of the screen the element's centre falls in.
+static int TRI_ResolveAnchor(int anchor, float start, float size, float screen)
+{
+	if (anchor != HUD_ANCHOR_AUTO)
+		return anchor;
+
+	float mid = start + size * 0.5f;
+	if (mid < screen / 3.0f)
+		return HUD_ANCHOR_START;
+	if (mid > screen * 2.0f / 3.0f)
+		return HUD_ANCHOR_END;
+	return HUD_ANCHOR_CENTER;
+}
+
+static float TRI_MapCoord(float v, float screen, int anchor, float scale)
+{
+	switch (anchor)
 	{
-		xscale *= 1.5f;
-		yscale *= 1.5f;
+	case HUD_ANCHOR_END:
+		return screen - (screen - v) * scale;
+	case HUD_ANCHOR_CENTER:
+		return screen * 0.5f + (v - screen * 0.5f) * scale;
+	default:
+		return v * scale;
+	}
+}
+
+// Both edges are mapped and rounded, so adjacent pieces of one widget (digits, triangle rows,
+// crosshair bars) stay seamless instead of accumulating per-piece rounding gaps.
+static void TRI_MapSpan(int* pos, int* size, float screen, int anchor, float scale)
+{
+	if (!pos)
+	{
+		if (size)
+			*size = (int)floor(*size * scale + 0.5f);
+		return;
 	}
 
-	if (x)
-	{
-		bool swap_x = 0;
-		if (*x > ScreenWidth / 2)
-			swap_x = 1;
-		if (swap_x)
-			*x = (float)ScreenWidth - *x;
-		*x *= xscale;
-		if (swap_x)
-			*x = (float)ScreenWidth - *x;
-	}
+	float start = (float)*pos;
+	float length = size ? (float)*size : 0.0f;
+	anchor = TRI_ResolveAnchor(anchor, start, length, screen);
 
-	if (y)
-	{
-		bool swap_y = 0;
-		if (swap && *y > ScreenHeight / 2)
-			swap_y = 1;
-		if (swap_y)
-			*y = (float)ScreenHeight - *y;
-		*y *= yscale;
-		if (swap_y)
-			*y = (float)ScreenHeight - *y;
-	}
+	int a = (int)floor(TRI_MapCoord(start, screen, anchor, scale) + 0.5f);
+	*pos = a;
 
-	if (w)
-		*w *= xscale;
-	if (h)
-		*h *= yscale;
+	if (size)
+	{
+		int b = (int)floor(TRI_MapCoord(start + length, screen, anchor, scale) + 0.5f);
+		int scaled = b - a;
+		if (length > 0 && scaled < 1)
+			scaled = 1;
+		*size = scaled;
+	}
+}
+
+void TRI_HudMapRect(int* x, int* y, int* w, int* h, bool swap)
+{
+	float scale = TRI_HudScale();
+	if (scale == 1.0f)
+		return;
+
+	int anchorY = g_iHudAnchorY;
+	if (!swap && anchorY == HUD_ANCHOR_AUTO)
+		anchorY = HUD_ANCHOR_START;
+
+	TRI_MapSpan(x, w, (float)ScreenWidth, g_iHudAnchorX, scale);
+	TRI_MapSpan(y, h, (float)ScreenHeight, anchorY, scale);
 }
 
 void TRI_SprDrawStretchPic(model_t* pModel, int frame, float x, float y, float w, float h, float s1, float t1, float s2, float t2)
@@ -146,7 +195,7 @@ void TRI_SprDrawStretchPic(model_t* pModel, int frame, float x, float y, float w
 
 void TRI_SprDrawGeneric(int frame, int x, int y, const wrect_t* prc, bool changepos, bool swap)
 {
-	if (cl_hudscale && !cl_hudscale->value)
+	if (!TRI_HudScaleEnabled())
 	{
 		gEngfuncs.pfnSPR_Draw(frame, x, y, prc);
 		return;
@@ -189,19 +238,20 @@ void TRI_SprDrawGeneric(int frame, int x, int y, const wrect_t* prc, bool change
 
 	if (!changepos)
 	{
-		TRI_SprAdjustSize(&x, &y, &w, &h, changepos, swap);
+		// Screen-centred sprite: only the size scales
+		TRI_HudMapRect(NULL, NULL, &w, &h);
 		x = (ScreenWidth - w) / 2;
 		y = (ScreenHeight - h) / 2;
 	}
 	else
-		TRI_SprAdjustSize(&x, &y, &w, &h, changepos, swap);
+		TRI_HudMapRect(&x, &y, &w, &h, swap);
 
 	TRI_SprDrawStretchPic(TRI_pModel, frame, x, y, w, h, s1, t1, s2, t2);
 }
 
 void TRI_SprDrawAdditive(int frame, int x, int y, const wrect_t* prc, bool changepos, bool swap)
 {
-	if (cl_hudscale && !cl_hudscale->value)
+	if (!TRI_HudScaleEnabled())
 	{
 		gEngfuncs.pfnSPR_DrawAdditive(frame, x, y, prc);
 		return;
@@ -216,7 +266,7 @@ void TRI_SprDrawAdditive(int frame, int x, int y, const wrect_t* prc, bool chang
 
 void TRI_SprSet(HSPRITE spr, int r, int g, int b)
 {
-	if (cl_hudscale && !cl_hudscale->value)
+	if (!TRI_HudScaleEnabled())
 	{
 		gEngfuncs.pfnSPR_Set(spr, r, g, b);
 		return;
@@ -228,10 +278,7 @@ void TRI_SprSet(HSPRITE spr, int r, int g, int b)
 
 void TRI_FillRGBA(int x, int y, int width, int height, int r, int g, int b, int a, bool swap)
 {
-	if (cl_hudscale && cl_hudscale->value)
-	{
-		TRI_SprAdjustSize(&x, &y, &width, &height, true, swap);
-	}
+	TRI_HudMapRect(&x, &y, &width, &height, swap);
 
 	gEngfuncs.pfnFillRGBA(x, y, width, height, r, g, b, a);
 }
