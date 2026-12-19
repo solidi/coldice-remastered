@@ -25,7 +25,10 @@
 // Compass Bar Configuration
 #define COMPASS_FOV 					120.0f		// Visible angular range in degrees
 #define COMPASS_HALF_FOV 				(COMPASS_FOV / 2.0f)
-#define COMPASS_BAR_WIDTH_FRAC 			0.5f		// Fraction of ScreenWidth
+#define COMPASS_BAR_WIDTH_FRAC 			0.5f		// Fraction of ScreenWidth at cl_hudscale 1
+#define COMPASS_BAR_WIDTH_GROWTH 		0.1f		// Extra fraction per +1 cl_hudscale
+#define COMPASS_BAR_WIDTH_MIN_FRAC 		0.4f
+#define COMPASS_BAR_WIDTH_MAX_FRAC 		0.7f
 #define COMPASS_Y_OFFSET 				YRES(36)		// Top margin in pixels
 #define COMPASS_LINE_THICKNESS 			1			// Horizontal line height
 #define COMPASS_TICK_HEIGHT 			YRES(4)		// Small tick mark height
@@ -226,8 +229,11 @@ void CHudRadar::DrawCompass(void)
 	if (playerYaw < 0)
 		playerYaw += 360.0f;
 
-	// Compass bar geometry
-	int barWidth = (int)(ScreenWidth * COMPASS_BAR_WIDTH_FRAC);
+	// Compass bar geometry. Only the tick, marker and line sizes follow cl_hudscale in full; the
+	// bar's on-screen width grows gently and is capped so it never runs off the screen.
+	float hudScale = TRI_HudScale();
+	float barFrac = fmin(fmax(COMPASS_BAR_WIDTH_FRAC + COMPASS_BAR_WIDTH_GROWTH * (hudScale - 1.0f), COMPASS_BAR_WIDTH_MIN_FRAC), COMPASS_BAR_WIDTH_MAX_FRAC);
+	int barWidth = (int)(ScreenWidth * barFrac / hudScale);
 	int barX = (ScreenWidth - barWidth) / 2;
 	int barY = COMPASS_Y_OFFSET;
 

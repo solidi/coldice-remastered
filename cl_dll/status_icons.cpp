@@ -121,17 +121,21 @@ int CHudStatusIcons::Draw( float flTime )
 		FillRGBA(0, ScreenHeight - (ScreenHeight * ((gHUD.m_flTime - gHUD.m_ChaosStartTime) / gHUD.m_ChaosIncrement)), XRES(3), ScreenHeight * ((gHUD.m_flTime - gHUD.m_ChaosStartTime) / gHUD.m_ChaosIncrement), r, g, b, MAX_ALPHA);
 	}
 
-	// find starting position to draw from, along right-hand side of screen
+	// The column grows up from a fixed base at two thirds of the screen height. Under
+	// cl_hudscale it scales about that base: with a top anchor, HUD y = screen y / scale.
+	CHudAnchor anchor(HUD_ANCHOR_START, HUD_ANCHOR_START);
+	const float scale = TRI_HudScale();
 	int x = 32 + g_xP;
-	int y = (ScreenHeight / 1.5) + g_yP;
-	
+	int y = (int)((ScreenHeight / 1.5) / scale) + g_yP;
+
+	// Engine labels keep their pixel height, so keep at least 18 screen pixels for them
+	const int labelGap = (int)ceil(18.0f / fmin(scale, 1.0f));
+
+	// Full icons stop above the radar box (y 16 + 128 in the same top-left HUD space)
+	const int radarBottom = 16 + 128;
+
 	// loop through icon list, and draw any valid icons drawing up from the middle of screen
 	int max = 4;
-	if (ScreenHeight == 480)
-		max = 2;
-	else if (ScreenHeight == 600)
-		max = 3;
-	CHudAnchor anchor(HUD_ANCHOR_START, HUD_ANCHOR_CENTER);
 	for ( int i = 0; i < MAX_ICONSPRITES; i++ )
 	{
 		if ( m_IconList[i].spr )
@@ -143,9 +147,13 @@ int CHudStatusIcons::Draw( float flTime )
 			const char *szSpriteName = IconLabel(m_IconList[i].szSpriteName);
 			int size = ConsoleStringLen(szSpriteName);
 
+			int iconStep = ( m_IconList[i].rc.bottom - m_IconList[i].rc.top ) + labelGap;
+			if (i < max && y - iconStep < radarBottom)
+				max = i;
+
 			if (i < max)
 			{
-				y -= ( m_IconList[i].rc.bottom - m_IconList[i].rc.top ) + 18;
+				y -= iconStep;
 
 				int r, g, b;
 				UnpackRGB(r,g,b, HudColor());
@@ -168,7 +176,7 @@ int CHudStatusIcons::Draw( float flTime )
 			}
 			else
 			{
-				y -= 18;
+				y -= labelGap;
 				DrawConsoleString(x + (((m_IconList[i].rc.right - m_IconList[i].rc.left) / 2) - (size / 2)), y, szSpriteName);
 			}
 		}
