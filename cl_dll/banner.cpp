@@ -119,6 +119,9 @@ int CHudBanner::Draw(float fTime)
 		return 1;
 	}
 	
+	// Full-width banner with engine text, drawn in screen pixels
+	CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
+
 	// Calculate fade effect (fade in first 0.3s, fade out last 0.5s)
 	float timeRemaining = m_flShowUntil - gHUD.m_flTime;
 	float totalDuration = m_flShowUntil - (gHUD.m_flTime - timeRemaining);

@@ -106,6 +106,9 @@ int CHudProTip::Draw(float flTime)
 	if (gHUD.m_iIntermission)
 		return 1;
 
+	// Tip text is engine text centred in pixels; keep its icon in the same space
+	CHudAnchor anchor(HUD_ANCHOR_NONE, HUD_ANCHOR_NONE);
+
 	for (int i = 0; i < QUEUE_SIZE; i++)
 	{
 		if (m_MessageQueue[i].time > 0 &&

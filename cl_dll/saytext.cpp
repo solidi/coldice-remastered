@@ -107,6 +107,9 @@ int CHudSayText :: Draw( float flTime )
 	if ( ( gViewPort && gViewPort->AllowedToPrintText() == FALSE) || !m_HUD_saytext->value )
 		return 1;
 
+	// Chat is engine text measured in pixels when it arrives, so it is not rescaled
+	CHudAnchor anchor( HUD_ANCHOR_NONE, HUD_ANCHOR_NONE );
+
 	// make sure the scrolltime is within reasonable bounds,  to guard against the clock being reset
 	flScrollTime = fmin( flScrollTime, flTime + m_HUD_saytext_time->value );
 
@@ -247,7 +250,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 {
 	int line_width = 0;
-	GetConsoleStringSize( g_szLineBuffer[line], &line_width, &line_height );
+	gEngfuncs.pfnDrawConsoleStringLen( g_szLineBuffer[line], &line_width, &line_height );
 
 	if ( (line_width + LINE_START) > MAX_LINE_WIDTH )
 	{ // string is too long to fit on line
@@ -279,7 +282,7 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 				last_break = x;
 
 			buf[0] = *x;  // get the length of the current character
-			GetConsoleStringSize( buf, &tmp_len, &line_height );
+			gEngfuncs.pfnDrawConsoleStringLen( buf, &tmp_len, &line_height );
 			length += tmp_len;
 
 			if ( length > MAX_LINE_WIDTH )

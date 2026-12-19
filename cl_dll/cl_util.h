@@ -35,6 +35,37 @@ void TRI_SprDrawAdditive(int frame, int x, int y, const wrect_t* prc, bool chang
 void TRI_SprSet(HSPRITE spr, int r, int g, int b);
 void TRI_FillRGBA(int x, int y, int width, int height, int r, int g, int b, int a, bool swap = true);
 
+// cl_hudscale anchors. Coordinates passed to the HUD draw wrappers are scaled about the
+// anchor: START = left/top edge, CENTER = screen centre, END = right/bottom edge.
+// AUTO picks one per draw from the screen third the element's centre is in; widgets built
+// from several draws should set an explicit anchor so all their pieces scale together.
+// NONE draws in raw screen pixels (world-projected markers, full-screen overlays, text panels).
+enum hud_anchor_e
+{
+	HUD_ANCHOR_AUTO = 0,
+	HUD_ANCHOR_START,
+	HUD_ANCHOR_CENTER,
+	HUD_ANCHOR_END,
+	HUD_ANCHOR_NONE,
+};
+
+bool TRI_HudScaleEnabled( void );
+float TRI_HudScale( void );
+void TRI_GetHudAnchor( int *x, int *y );
+void TRI_SetHudAnchor( int x, int y );
+// Maps a HUD rect (any pointer may be NULL) to screen pixels for the current scale and anchor
+void TRI_HudMapRect( int *x, int *y, int *w, int *h, bool swap = true );
+
+// Sets the cl_hudscale anchor for the rest of the enclosing scope
+class CHudAnchor
+{
+public:
+	CHudAnchor( int x, int y ) { TRI_GetHudAnchor( &m_iPrevX, &m_iPrevY ); TRI_SetHudAnchor( x, y ); }
+	~CHudAnchor() { TRI_SetHudAnchor( m_iPrevX, m_iPrevY ); }
+private:
+	int m_iPrevX, m_iPrevY;
+};
+
 // Macros to hook function calls into the HUD object
 #define HOOK_MESSAGE(x) gEngfuncs.pfnHookUserMsg(#x, __MsgFunc_##x );
 
@@ -110,29 +141,40 @@ inline 	int						TextMessageDrawChar( int x, int y, int number, int r, int g, in
 	return gEngfuncs.pfnDrawCharacter( x, y, number, r, g, b ); 
 }
 
-void TRI_SprAdjustSize(int* x, int* y, int* w, int* h, bool changepos = true, bool swap = true);
-
-inline int DrawConsoleString( int x, int y, const char *string )
-{
-	TRI_SprAdjustSize(&x, &y, 0, 0);
-	return gEngfuncs.pfnDrawConsoleString( x, y, (char*) string );
-}
-
+// Engine text cannot be resized, so under cl_hudscale the console-string helpers work in HUD
+// units: sizes are the pixel size divided by the scale, positions are mapped like sprites, and
+// DrawConsoleString returns the HUD-unit end position, so measured layouts line up with sprites.
 inline void GetConsoleStringSize( const char *string, int *width, int *height )
 {
 	gEngfuncs.pfnDrawConsoleStringLen( string, width, height );
+
+	float scale = TRI_HudScale();
+	if ( scale != 1.0f )
+	{
+		*width = (int)( *width / scale + 0.5f );
+		*height = (int)( *height / scale + 0.5f );
+	}
+}
+
+inline int DrawConsoleString( int x, int y, const char *string )
+{
+	float scale = TRI_HudScale();
+	if ( scale == 1.0f )
+		return gEngfuncs.pfnDrawConsoleString( x, y, (char*) string );
+
+	int w = 0, h = 0;
+	GetConsoleStringSize( string, &w, &h );
+
+	int sx = x, sy = y;
+	TRI_HudMapRect( &sx, &sy, &w, &h );
+	int end = gEngfuncs.pfnDrawConsoleString( sx, sy, (char*) string );
+	return x + (int)( ( end - sx ) / scale + 0.5f );
 }
 
 inline int ConsoleStringLen( const char *string )
 {
 	int _width, _height;
 	GetConsoleStringSize( string, &_width, &_height );
-
-	int w = _width;
-	TRI_SprAdjustSize(0, 0, &w, 0);
-	if (w)
-		_width = _width * _width / w;
-
 	return _width;
 }
 
