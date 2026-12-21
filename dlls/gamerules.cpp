@@ -1312,10 +1312,11 @@ void CGameRules::AddRandomMutator(const char *cvarName, BOOL withBar, BOOL three
 
 		char mutatorToAdd[512];
 		int prefixWritten = 0;
+		const char *separator = strlen(cvarp->string) ? ";" : "";
 		if (withBar || three)
-			prefixWritten = snprintf(mutatorToAdd, sizeof(mutatorToAdd), "%s;", tryIt);
+			prefixWritten = snprintf(mutatorToAdd, sizeof(mutatorToAdd), "%s%s", tryIt, separator);
 		else
-			prefixWritten = snprintf(mutatorToAdd, sizeof(mutatorToAdd), "%s 0;", tryIt);
+			prefixWritten = snprintf(mutatorToAdd, sizeof(mutatorToAdd), "%s 0%s", tryIt, separator);
 
 		if (prefixWritten < 0 || prefixWritten >= (int)sizeof(mutatorToAdd))
 		{
@@ -3234,7 +3235,8 @@ void CGameRules::MutatorsThink(void)
 		if (strlen(addmutator.string))
 		{
 			char addMutatorName[64] = "";
-			if (sscanf(addmutator.string, "%63s", addMutatorName) != 1)
+			// ';' is the sv_mutatorlist separator; stop there so a queued "name;" still resolves.
+			if (sscanf(addmutator.string, " %63[^; \t\r\n]", addMutatorName) != 1)
 				addMutatorName[0] = '\0';
 
 			char *idEnd = NULL;
