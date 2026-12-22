@@ -939,7 +939,19 @@ enum crosshair_ammo_warning_e
 
 static int GetCrosshairAmmoWarning( WEAPON *pw )
 {
+	// The CtC chumtoad is the objective to hold on to, not ammo to spend
+	if (gHUD.m_GameMode == GAME_CTC && !strcmp(pw->szName, "weapon_chumtoad"))
+		return AMMOWARN_NONE;
+
+	// Hornets regenerate on their own
+	if (!strcmp(pw->szName, "weapon_hornetgun") || !strcmp(pw->szName, "weapon_dual_hornetgun"))
+		return AMMOWARN_NONE;
+
 	int reserve = gWR.CountAmmo(pw->iAmmoType);
+
+	// Snowballs are gathered with reload, so they never truly run out
+	if (!strcmp(pw->szName, "weapon_snowball"))
+		return (reserve <= fmax(1, pw->iMax1 / 10)) ? AMMOWARN_RELOAD : AMMOWARN_NONE;
 
 	if (pw->iClip >= 0 && pw->iMaxClip > 0)
 	{
@@ -955,6 +967,10 @@ static int GetCrosshairAmmoWarning( WEAPON *pw )
 
 	if (reserve <= 0)
 		return AMMOWARN_EMPTY;
+
+	// Single-use items (vest, nuke) carry at most one, so holding it is full, not low
+	if (pw->iMax1 <= 1)
+		return AMMOWARN_NONE;
 
 	if (reserve <= fmax(1, pw->iMax1 / 10))
 		return AMMOWARN_LOW;
