@@ -109,6 +109,22 @@ CHalfLifeGunGame::CHalfLifeGunGame()
 	m_iFirstBloodDecided = TRUE; // no first blood award
 
 	memset( m_iPendingLevelUp, 0, sizeof(m_iPendingLevelUp) );
+	m_fPendingWinStrip = FALSE;
+}
+
+void CHalfLifeGunGame::ProcessPendingWinStrip( void )
+{
+	if (!m_fPendingWinStrip)
+		return;
+
+	m_fPendingWinStrip = FALSE;
+
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
+		if ( plr && plr->IsPlayer() && !plr->HasDisconnected && plr->IsAlive() )
+			plr->RemoveAllItems(FALSE);
+	}
 }
 
 void CHalfLifeGunGame::ProcessPendingLevelUps( void )
@@ -160,6 +176,8 @@ void CHalfLifeGunGame::Think( void )
 	int time_remaining = 0;
 
 	g_VoiceGameMgr.Update(gpGlobals->frametime);
+
+	ProcessPendingWinStrip();
 
 	// No checks during intermission
 	if ( !m_flIntermissionEndTime )
@@ -541,15 +559,15 @@ int CHalfLifeGunGame::IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKill
 
 						UTIL_ClientPrintAll(HUD_PRINTCENTER, "#CI_GunGameWon", STRING(pAttacker->pev->netname));
 
+						// Strip next Think: we are inside the winner's weapon attack.
+						m_fPendingWinStrip = TRUE;
+
 						for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 						{
 							CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 
 							if ( plr && plr->IsPlayer() && !plr->HasDisconnected )
 							{
-								if (plr->IsAlive())
-									plr->RemoveAllItems(FALSE);
-
 								MESSAGE_BEGIN(MSG_ONE, gmsgObjective, NULL, plr->edict());
 									WRITE_STRING("#O_GunGameComplete");
 									WRITE_STRING("");

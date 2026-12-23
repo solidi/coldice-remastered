@@ -440,6 +440,10 @@ int CKnife::Swing( int fFirst )
 			}	
 			ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
 
+			// A kill callback may have stripped this knife (m_pPlayer is NULL)
+			if ( !m_pPlayer )
+				return TRUE;
+
 		// play thwack, smack, or dong sound
 			if ( pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE )
 			{

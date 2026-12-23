@@ -51,4 +51,9 @@ private:
 	// post-fire writes in CGauss::PrimaryAttack etc. dereference NULL).
 	int m_iPendingLevelUp[33]; // indexed by ENTINDEX; non-zero = pending
 	void ProcessPendingLevelUps( void );
+
+	// Same reason for the round-win strip: the winning kill comes from the
+	// last level's weapon (knife), still inside its Swing() on return.
+	BOOL m_fPendingWinStrip;
+	void ProcessPendingWinStrip( void );
 };
