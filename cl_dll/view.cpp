@@ -1196,11 +1196,8 @@ void V_CalcNormalRefdef ( struct ref_params_s *pparams )
 		ent->prevstate.angles[ 0 ] = pitch;
 		ent->latched.prevangles[ 0 ] = pitch;
 
-		// Add in the punchangle, if any
-		VectorAdd(pparams->viewangles, pparams->punchangle, pparams->viewangles);
-
-		// Include client side punch, too
-		VectorAdd(pparams->viewangles, (float*)&ev_punchangle, pparams->viewangles);
+		// The third-person camera ignores punch angles (server and client side);
+		// V_DoPunchAngles above still decays ev_punchangle.
 	}
 
 	// override all previous settings if the viewent isn't the client
