@@ -42,6 +42,25 @@ These instructions guide Copilot reviews for C/C++ changes under this source tre
 - Instants have no `MutatorAllowed` path; mode restrictions must be gates inside the instant itself.
 - Instant indices (`instant_mutator_e` in `dlls/gamerules.cpp`, used by `sv_addinstantmutator <index>`) are also renumbered on purpose: they follow the alphabetical (ASCII) order of the name in the trailing comment on each enum line, so a new instant is inserted at its alphabetical place and every later value shifts by one. Do not ask to append it at the end; flag an entry that is out of order or missing its name comment, or a `case` in the `AddInstantMutator` switch that is not in enum order. The index lists in `server_commands.txt`, `settings.scr`, `readme.txt` and the docs live in the parent `workspace/` repo.
 - Flag a new mutator with no recorded review ("Mode filters" line in `workspace/ai/mutator_system.md`).
+- Mutator name strings in `g_szMutators[]` are frozen even when they differ from the define (`MUTATOR_MEGASPEED` is "megarun", `MUTATOR_SNOWBALL` is "snowballs"). Flag any "fix" to a name, because it breaks server configs. `sv_addmutator` must resolve exact names or IDs (`sscanf` + `stricmp`), never `strstr` on raw input.
+
+7. Known fragile patterns (each has shipped as a bug; flag on sight)
+- Shared code built into both DLLs. Weapon and item files in `dlls/` also compile into `hl_cdll`. Server-only symbols need `#ifndef CLIENT_DLL`: `UTIL_TraceLine` with `IGNORE_GLASS`, `EHANDLE` to `CBaseEntity*` conversion (client `LNK2001`), `CSoundEnt`, decals. The client `UTIL_TraceLine` in `cl_dll/hl/hl_weapons.cpp` is a stub that always returns `flFraction = 1.0`, so it must not gate predicted fire or reload.
+- Weapon prediction. A field predicted through `weapon_data_t` must touch three sites: the server `GetWeaponData` (`dlls/client.cpp`), the read and write-back in `HUD_WeaponsPostThink` (`cl_dll/hl/hl_weapons.cpp`), and the `weapon_data_t` block in `network/delta.lst`. The read and the write-back must use the same units: the server sends time remaining, so write back time remaining, not an absolute time. Check the delta bit width and sign before reusing a field.
+- Predicted code must not read server-only cvars (`CVAR_GET_FLOAT("sv_*")`): the callback can be null during client prediction. Reload dispatch in `ItemPostFrame` must match between `dlls/weapons.cpp` and `cl_dll/hl/hl_weapons.cpp`. A held `IN_RELOAD` re-enters `Reload()` every frame, so one-shot reload modes need a press-edge (`m_afButtonPressed`) or cooldown gate.
+- Server and client keep mirrored copies of some tables (the triplebang helpers, `WeaponMultipler()` and the client burst multiplier). Flag a change to one copy without the other.
+- Damage callbacks. `PlayerKilled` and `TakeDamage` run inside the attacker's weapon `Fire()`. Changing the killer's inventory or respawning or converting a player there must be deferred to the gamerules `Think()` or `PlayerDeathThink` through a pending flag, re-validated when drained. `Spawn()` does not clear `pev->nextthink`. A pending flag set before damage lands must be cleared when the victim survives or a mutator vetoes the kill. Code that kills and then acts must re-check `IsAlive()`, because the `headshot` mutator can veto `Killed()`.
+- `g_pGameRules->FPlayerCanTakeDamage` has side effects in Shidden, Prop Hunt and KTS. Flag any use as a pure query (targeting, homing, proximity scans); use `PlayerRelationship` plus `ShouldAutoAim` instead.
+- Entity lifetime. An edict cached across frames (`pev->enemy`, `pev->owner`) can be freed and reused by another class. Use an `EHANDLE` or verify the classname before casting or calling `DispatchTouch`. Handlers specific to one class (for example `CRune::RuneTouch`) should guard their own class.
+- A new `CBasePlayer` member must be reset in `ClientPutInServer` (per connection) or `CBasePlayer::Spawn()` (per life), because player edicts are reused.
+- Spawn protection is cancelled only through `CBasePlayer::ExpireSpawnProtection`.
+- Runes: new code that creates a rune must decide whether it honors `AllowRuneSpawn`. Rune precaching in `CWorld::Precache` must stay unconditional.
+- Entities using `models/w_items.mdl` must set both `pev->body` and the matching `pev->sequence`.
+- A new `LINK_ENTITY_TO_CLASS` needs `LINK_ENTITY_TO_FUNC` in the bot's `dlls/linkfunc.cpp` (grave_bot repo).
+- Networking. `REG_USER_MSG` names stay at 10 characters or fewer, and a message stays at about 192 bytes or fewer; larger payloads are chunked (`SendMapListToClient` pattern). Sounds and announcements that must arrive use `MSG_ALL`, not `MSG_BROADCAST`.
+- `pm_shared`: test limbo with `iuser3 > 0`, never non-zero, because committed players carry -1. `PM_CheckVelocity` must sanitize `basevelocity` as well as `velocity`. Any `pm_shared` change needs both DLLs rebuilt.
+- GCC portability, which MSVC does not catch: in `CBasePlayer::PostThink` (`dlls/player.cpp`), a local declared with an initializer between a `goto pt_end` and the label does not compile. A `.cpp` reading a global cvar must `#include "game.h"`.
+- Client. VGUI1 code must not allocate per frame (`new LineBorder` in a paint or think path leaks). 2D GL overlays must restore `GL_TEXTURE_2D`, depth test and `glColor4f(1,1,1,1)`. Check `gHUD.GetSpriteIndex` for -1 before use. Use `IN_*` macros from `common/in_buttons.h`, never literal bits (values are non-standard). Use `M_PI`, never a literal (the `negativepi` mutator redefines it). Use bounded `snprintf` sized from `MAX_MUTATORS` for list strings. Function-static client state survives map changes. Client `PlaySound` paths are relative to `sound/`.
 
 ## Validation Expectations
 - Require practical validation notes for non-trivial changes:
@@ -49,6 +68,8 @@ These instructions guide Copilot reviews for C/C++ changes under this source tre
   - build server DLL,
   - run a basic in-game smoke test that exercises changed behavior.
 - If a full build was not verified, explicitly state that as a risk.
+- The canonical build runs from the parent repo: `workspace/Build-Windows.ps1 -ConfigFile steam`. `projects/vs2019/hldll.vcxproj` takes `$(GrapplingHook);$(Weapons);$(BuildValues)` from MSBuild `/p:` properties passed by the parent's `powershell/Compile-DLL.psm1`, so a bare MSBuild of `hldll` drops the weapon defines. Linux builds use `linux/Makefile.hldll` and `linux/Makefile.hl_cdll` through the parent's `build-linux.sh`.
+- Behavior changes should update the matching context doc in the parent repo's `workspace/ai/` (spoke index: `workspace/ai/cir.md`).
 
 ## Review Output Format
 - Report findings first, ordered by severity: Critical, High, Medium, Low.
