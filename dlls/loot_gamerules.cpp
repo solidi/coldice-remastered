@@ -820,10 +820,14 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 	if ( count < 3 ) count = 3;
 	if ( count > LOOT_MAX_CRATES ) count = LOOT_MAX_CRATES;
 
-	int lootCrateIndex = RANDOM_LONG(0, count - 1);
+	// The loot goes into a crate chosen AFTER placement, from the crates that
+	// were actually created.  Choosing a planned index up front left every
+	// crate empty whenever that iteration found no position and was skipped.
 	Vector lootCrateOrigin = g_vecZero;
+	CLootCrate *createdCrates[LOOT_MAX_CRATES];
+	int         createdCount = 0;
 
-	ALERT(at_console, "[Loot] Spawning %d crates (loot at index %d)\n", count, lootCrateIndex);
+	ALERT(at_console, "[Loot] Spawning %d crates\n", count);
 
 	// Fallback weapon-entity classnames tried when floor trace fails.
 	// These are shuffled per-crate so no single entity becomes the magnet.
@@ -925,15 +929,19 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 
 			m_iTotalCrates++;
 			m_iCratesLeft++;
-			CLootCrate *pCrate = (CLootCrate *)pEnt;
-			if ( i == lootCrateIndex )
-			{
-				pCrate->m_bHasLoot  = TRUE;
-				lootCrateOrigin     = spawnPos;
-				ALERT(at_console, "[Loot] Loot crate at (%.0f, %.0f, %.0f)\n",
-				      spawnPos.x, spawnPos.y, spawnPos.z);
-			}
+			if ( createdCount < LOOT_MAX_CRATES )
+				createdCrates[createdCount++] = (CLootCrate *)pEnt;
 		}
+	}
+
+	BOOL bNoCrates = ( createdCount == 0 );
+	if ( !bNoCrates )
+	{
+		CLootCrate *pLootCrate = createdCrates[ RANDOM_LONG(0, createdCount - 1) ];
+		pLootCrate->m_bHasLoot = TRUE;
+		lootCrateOrigin        = pLootCrate->pev->origin;
+		ALERT(at_console, "[Loot] Loot crate at (%.0f, %.0f, %.0f) (%d of %d crates placed)\n",
+		      lootCrateOrigin.x, lootCrateOrigin.y, lootCrateOrigin.z, createdCount, count);
 	}
 
 	// Spawn goal; try to keep it > 512 units from the loot crate
@@ -964,6 +972,15 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 		m_hGoalEntity = pGoal;
 		SendGoalSpecialEntity();
 		ALERT(at_console, "[Loot] Goal at (%.0f, %.0f, %.0f)\n", goalPos.x, goalPos.y, goalPos.z);
+	}
+
+	if ( bNoCrates )
+	{
+		// Nowhere to put a crate: skip the search phase and drop the loot at
+		// a spawn point now, instead of idling until the 50% expose.
+		ALERT( at_console, "[Loot] No crate could be placed; exposing the loot immediately\n" );
+		ExposeLoot();
+		return;
 	}
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_CratesDropped" );
@@ -1510,15 +1527,18 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 		{
 			winningTeam = bestTeam;
 
-			// Award 1 survival point to alive members of winning team
+			// Award 1 survival point to winning-team members still in the
+			// round (alive, or dead and waiting on a granted respawn)
 			for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 			{
 				CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 				if ( plr && plr->IsPlayer() && plr->IsInArena &&
-				     plr->IsAlive() && plr->m_iLootTeam == winningTeam )
+				     (plr->IsAlive() || LootRespawnPending( plr )) &&
+				     plr->m_iLootTeam == winningTeam )
 				{
 					plr->m_iRoundWins++;
-					plr->Celebrate();
+					if ( plr->IsAlive() )
+						plr->Celebrate();
 					MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 						WRITE_BYTE ( ENTINDEX(plr->edict()) );
 						WRITE_SHORT( plr->pev->frags );
@@ -1864,6 +1884,17 @@ void CHalfLifeLoot::Think( void )
 			CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 			if ( !plr || !plr->IsPlayer() || plr->HasDisconnected ) continue;
 
+			// A dead player waiting on a granted respawn still counts for their
+			// team, so a team is never "eliminated" while reinforcements land.
+			BOOL pending = plr->IsInArena && LootRespawnPending( plr );
+
+			// Defensive: a pending player must never be moved to spectator
+			// (that clears IsInArena and loses the respawn).  PlayerKilled
+			// zeroes the timer on grant and FPlayerCanRespawn's pending branch
+			// never sets it, but drop any stray timer before the check below.
+			if ( pending )
+				plr->m_flForceToObserverTime = 0;
+
 			if ( plr->m_flForceToObserverTime &&
 			     plr->m_flForceToObserverTime < gpGlobals->time )
 			{
@@ -1871,17 +1902,18 @@ void CHalfLifeLoot::Think( void )
 				plr->m_flForceToObserverTime = 0;
 			}
 
-			// A dead player waiting on a granted respawn still counts for their
-			// team, so a team is never "eliminated" while reinforcements land.
-			BOOL pending = plr->IsInArena && LootRespawnPending( plr );
-
+			// DEAD_RESPAWNABLE is only set once FPlayerCanRespawn returned TRUE,
+			// i.e. the delay has run out; respawn on this tick.
 			if ( pending && m_flCelebrationEndTime == 0 &&
-			     gpGlobals->time >= m_flRespawnAt[i] + 1.0f &&
+			     gpGlobals->time >= m_flRespawnAt[i] &&
 			     plr->pev->deadflag == DEAD_RESPAWNABLE )
 			{
 				// Don't wait for a button press (bots, idle humans).  Same call
 				// PlayerDeathThink makes; runs from Think, never inside damage.
 				respawn( plr->pev, !(plr->m_afPhysicsFlags & PFLAG_OBSERVER) );
+				// Match PlayerDeathThink: Spawn() doesn't clear the death think
+				// that Killed() scheduled.
+				plr->pev->nextthink = -1;
 				pending = FALSE;  // PlayerSpawn cleared the slot; IsAlive() is TRUE now
 			}
 
@@ -1966,16 +1998,20 @@ void CHalfLifeLoot::Think( void )
 			{
 				m_flLastObjUpdate = gpGlobals->time + 5.0f;
 
-				// Award 1 point to each surviving member of the winning team
-				// and trigger their celebrate animation.
+				// Award 1 point to each member of the winning team still in the
+				// round: alive, or dead and waiting on a granted respawn (the
+				// team can win while its last member is mid-respawn, since
+				// pending players count in teamAlive above).
 				for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 				{
 					CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 					if ( !plr || !plr->IsPlayer() || !plr->IsInArena ) continue;
-					if ( !plr->IsAlive() || plr->m_iLootTeam != lastTeamIdx ) continue;
+					if ( plr->m_iLootTeam != lastTeamIdx ) continue;
+					if ( !plr->IsAlive() && !LootRespawnPending( plr ) ) continue;
 
 					plr->m_iRoundWins++;
-					plr->Celebrate();
+					if ( plr->IsAlive() )
+						plr->Celebrate();
 					MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 						WRITE_BYTE ( ENTINDEX(plr->edict()) );
 						WRITE_SHORT( plr->pev->frags );
