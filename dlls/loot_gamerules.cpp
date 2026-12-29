@@ -424,6 +424,12 @@ CHalfLifeLoot::CHalfLifeLoot()
 static const float LOOT_RESPAWN_DELAY       = 5.0f;  // seconds dead before respawning
 static const int   LOOT_TICKETS_PER_PLAYER  = 2;     // team reinforcements per member once loot surfaces
 
+// Round pacing
+static const float LOOT_EXPOSE_FRACTION      = 0.5f;   // shatter crates once this share of the round has passed
+static const float LOOT_EXPOSE_NO_LIMIT_TIME = 300.0f; // expose time when mp_roundtimelimit is 0
+static const int   LOOT_CRATES_PER_PLAYER    = 2;
+static const int   LOOT_MAX_CRATES           = 16;
+
 // TRUE while the loot is still hidden in a crate: nobody has found it,
 // so dying costs nothing beyond the respawn delay.
 BOOL CHalfLifeLoot::IsLootSearchPhase( void )
@@ -647,8 +653,9 @@ BOOL CHalfLifeLoot::FindSafeFloorPosition( Vector &out, float minDistFromAvoid,
 
 // ============================================================
 // ExposeLoot
-//   Triggered when 5 minutes pass with the loot still hidden
-//   in a crate, or when 60 seconds remain on the round timer.
+//   Triggered when LOOT_EXPOSE_FRACTION of the round passes with
+//   the loot still hidden in a crate (5 minutes without a round
+//   time limit), or when the loot crate falls out of the map.
 //   Shatters all remaining crates and drops the loot at a
 //   random info_player_deathmatch spawn point.
 // ============================================================
@@ -802,16 +809,16 @@ void CHalfLifeLoot::SpawnLootAtPosition( Vector origin )
 
 // ============================================================
 // SpawnLootEntities
-//   3 × playercount crates, one marked with loot.
-//   Goal placed > 512 units from loot crate.
+//   LOOT_CRATES_PER_PLAYER × playercount crates (3..LOOT_MAX_CRATES),
+//   one marked with loot.  Goal placed > 512 units from loot crate.
 // ============================================================
 void CHalfLifeLoot::SpawnLootEntities( void )
 {
 	s_bLootAnchorsDirty = TRUE;  // re-gather reachable anchors for this round
 
-	int count = m_iPlayersInGame * 3;
-	if ( count < 3  ) count = 3;
-	if ( count > 32 ) count = 32;
+	int count = m_iPlayersInGame * LOOT_CRATES_PER_PLAYER;
+	if ( count < 3 ) count = 3;
+	if ( count > LOOT_MAX_CRATES ) count = LOOT_MAX_CRATES;
 
 	int lootCrateIndex = RANDOM_LONG(0, count - 1);
 	Vector lootCrateOrigin = g_vecZero;
@@ -1899,15 +1906,17 @@ void CHalfLifeLoot::Think( void )
 			                     UTIL_dtos1( LOOT_TICKETS_PER_PLAYER ) );
 		}
 
-		// Expose loot after 5 minutes with no one finding it, or with 60s left on the clock
-		if ( !m_bLootExposed && (CBaseEntity *)m_hLootHolder == NULL )
+		// Expose the loot once LOOT_EXPOSE_FRACTION of the round has passed with it
+		// still hidden in a crate.  Scales with mp_roundtimelimit (3 min -> 1:30,
+		// 5 min -> 2:30).  Without a round time limit, fall back to 5 minutes.
+		if ( !m_bLootExposed && (CBaseEntity *)m_hLootHolder == NULL &&
+		     (CBaseEntity *)m_hLootEntity == NULL && m_flRoundStartTime > 0 )
 		{
-			BOOL timeout5min = ( (CBaseEntity *)m_hLootEntity == NULL &&
-			                     m_flRoundStartTime > 0 &&
-			                     gpGlobals->time - m_flRoundStartTime >= 300.0f );
-			BOOL last60sec   = ( m_flRoundTimeLimit > 0 &&
-			                     (m_flRoundTimeLimit - gpGlobals->time) <= 60.0f );
-			if ( timeout5min || last60sec )
+			float elapsed  = gpGlobals->time - m_flRoundStartTime;
+			float roundLen = ( m_flRoundTimeLimit > 0 ) ? ( m_flRoundTimeLimit - m_flRoundStartTime ) : 0.0f;
+			BOOL  expose   = ( roundLen > 0 ) ? ( elapsed >= roundLen * LOOT_EXPOSE_FRACTION )
+			                                  : ( elapsed >= LOOT_EXPOSE_NO_LIMIT_TIME );
+			if ( expose )
 				ExposeLoot();
 		}
 
