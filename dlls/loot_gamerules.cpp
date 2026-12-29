@@ -39,6 +39,7 @@ extern int gmsgShowTimer;
 extern int gmsgSpecialEntity;
 
 extern DLL_GLOBAL BOOL g_fGameOver;
+extern void respawn( entvars_t *pev, BOOL fCopyCorpse );
 
 const char *CHalfLifeLoot::s_TeamNames[4] = { "iceman", "santa", "gina", "frost" };
 
@@ -407,10 +408,38 @@ CHalfLifeLoot::CHalfLifeLoot()
 	memset( m_vecTeamSpawnOrigin,0, sizeof(m_vecTeamSpawnOrigin) );
 	memset( m_vecUsedSpots,      0, sizeof(m_vecUsedSpots) );
 	memset( m_flWeaponHintTime,  0, sizeof(m_flWeaponHintTime) );
+	memset( m_flRespawnAt,       0, sizeof(m_flRespawnAt) );
+	memset( m_iTeamTickets,      0, sizeof(m_iTeamTickets) );
+	m_bTicketsAnnounced = FALSE;
 
 	UTIL_PrecacheOther("loot_entity");
 	UTIL_PrecacheOther("loot_crate");
 	UTIL_PrecacheOther("loot_goal");
+}
+
+// ============================================================
+// In-round respawn tuning
+//   Loot is the objective; elimination is only a late fallback.
+// ============================================================
+static const float LOOT_RESPAWN_DELAY       = 5.0f;  // seconds dead before respawning
+static const int   LOOT_TICKETS_PER_PLAYER  = 2;     // team reinforcements per member once loot surfaces
+
+// TRUE while the loot is still hidden in a crate: nobody has found it,
+// so dying costs nothing beyond the respawn delay.
+BOOL CHalfLifeLoot::IsLootSearchPhase( void )
+{
+	return !m_bLootExposed &&
+	       (CBaseEntity *)m_hLootEntity == NULL &&
+	       (CBaseEntity *)m_hLootHolder == NULL;
+}
+
+// TRUE when this dead player has been granted a respawn that hasn't happened yet.
+BOOL CHalfLifeLoot::LootRespawnPending( CBasePlayer *pPlayer )
+{
+	if ( !pPlayer || pPlayer->IsAlive() ) return FALSE;
+	int idx = pPlayer->entindex();
+	if ( idx < 1 || idx > 32 ) return FALSE;
+	return m_flRespawnAt[idx] > 0;
 }
 
 // ============================================================
@@ -991,6 +1020,9 @@ void CHalfLifeLoot::StartRound( int clients )
 	m_iTotalCrates         = 0;
 	m_iCratesLeft          = 0;
 	memset( m_vecUsedSpots, 0, sizeof(m_vecUsedSpots) );
+	memset( m_flRespawnAt,  0, sizeof(m_flRespawnAt) );
+	memset( m_iTeamTickets, 0, sizeof(m_iTeamTickets) );
+	m_bTicketsAnnounced    = FALSE;
 
 	// Fisher-Yates shuffle of available player slots
 	for ( int i = clients - 1; i > 0; i-- )
@@ -1035,6 +1067,8 @@ void CHalfLifeLoot::StartRound( int clients )
 	for ( int t = 0; t < 4; t++ )
 	{
 		if ( m_iTeamPlayerCount[t] == 0 ) continue;
+
+		m_iTeamTickets[t] = m_iTeamPlayerCount[t] * LOOT_TICKETS_PER_PLAYER;
 
 		CBaseEntity *pSpot = NULL;
 		while ( (pSpot = UTIL_FindEntityByClassname(pSpot, "info_player_deathmatch")) != NULL )
@@ -1350,12 +1384,13 @@ void CHalfLifeLoot::OnGoalReached( CBasePlayer *pPlayer )
 		WRITE_SHORT( GetTeamIndex(pPlayer->m_szTeamName) + 1 );
 	MESSAGE_END();
 
-	// Award 1 point to each alive teammate
+	// Award 1 point to each teammate still in the round (alive, or dead and
+	// waiting on a granted respawn: they fought for the delivery too)
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( plr && plr->IsPlayer() && plr != pPlayer &&
-		     plr->IsAlive() && plr->m_iLootTeam == teamIdx )
+		if ( plr && plr->IsPlayer() && plr != pPlayer && plr->IsInArena &&
+		     (plr->IsAlive() || LootRespawnPending( plr )) && plr->m_iLootTeam == teamIdx )
 		{
 			plr->m_iRoundWins++;
 			plr->Celebrate();
@@ -1829,7 +1864,21 @@ void CHalfLifeLoot::Think( void )
 				plr->m_flForceToObserverTime = 0;
 			}
 
-			if ( plr->IsInArena && plr->IsAlive() )
+			// A dead player waiting on a granted respawn still counts for their
+			// team, so a team is never "eliminated" while reinforcements land.
+			BOOL pending = plr->IsInArena && LootRespawnPending( plr );
+
+			if ( pending && m_flCelebrationEndTime == 0 &&
+			     gpGlobals->time >= m_flRespawnAt[i] + 1.0f &&
+			     plr->pev->deadflag == DEAD_RESPAWNABLE )
+			{
+				// Don't wait for a button press (bots, idle humans).  Same call
+				// PlayerDeathThink makes; runs from Think, never inside damage.
+				respawn( plr->pev, !(plr->m_afPhysicsFlags & PFLAG_OBSERVER) );
+				pending = FALSE;  // PlayerSpawn cleared the slot; IsAlive() is TRUE now
+			}
+
+			if ( plr->IsInArena && (plr->IsAlive() || pending) )
 			{
 				totalAlive++;
 				if ( plr->m_iLootTeam >= 0 && plr->m_iLootTeam < 4 )
@@ -1839,6 +1888,15 @@ void CHalfLifeLoot::Think( void )
 			{
 				plr->m_flForceToObserverTime = gpGlobals->time;
 			}
+		}
+
+		// One-shot notice the first time the loot leaves its crate: from now on
+		// each respawn spends one of the team's reinforcements.
+		if ( !m_bTicketsAnnounced && !IsLootSearchPhase() )
+		{
+			m_bTicketsAnnounced = TRUE;
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Loot_ReinforcementsActive",
+			                     UTIL_dtos1( LOOT_TICKETS_PER_PLAYER ) );
 		}
 
 		// Expose loot after 5 minutes with no one finding it, or with 60s left on the clock
@@ -2266,9 +2324,37 @@ void CHalfLifeLoot::PlayerSpawn( CBasePlayer *pPlayer )
 		return;
 	}
 
+	// Any granted respawn has now happened
+	BOOL bRespawn = FALSE;
+	{
+		int idx = pPlayer->entindex();
+		if ( idx >= 1 && idx <= 32 )
+		{
+			bRespawn = ( m_flRespawnAt[idx] > 0 );
+			m_flRespawnAt[idx] = 0;
+		}
+	}
+
 	// Give only fists at spawn
 	pPlayer->RemoveAllItems( FALSE );
 	pPlayer->GiveNamedItem("weapon_fists");
+
+	// Mid-round respawn: restore the team-index radar signal (DropCharm zeroes it)
+	// and the loot status icon if a teammate is carrying.
+	if ( bRespawn && pPlayer->m_iLootTeam >= 0 && pPlayer->m_iLootTeam < 4 )
+	{
+		pPlayer->pev->fuser4 = pPlayer->m_iLootTeam;
+
+		CBasePlayer *pHolder = (CBasePlayer *)(CBaseEntity *)m_hLootHolder;
+		if ( pHolder && pHolder->m_iLootTeam == pPlayer->m_iLootTeam &&
+		     !FBitSet( pPlayer->pev->flags, FL_FAKECLIENT ) )
+		{
+			MESSAGE_BEGIN( MSG_ONE, gmsgStatusIcon, NULL, pPlayer->edict() );
+				WRITE_BYTE( 1 );
+				WRITE_STRING( "cam_loot" );
+			MESSAGE_END();
+		}
+	}
 
 	// Position team members together around their chosen spawn point
 	if ( pPlayer->m_iLootTeam >= 0 && pPlayer->m_iLootTeam < 4 )
@@ -2300,8 +2386,9 @@ void CHalfLifeLoot::PlayerSpawn( CBasePlayer *pPlayer )
 		WRITE_SHORT( GetTeamIndex(pPlayer->m_szTeamName) + 1 );
 	MESSAGE_END();
 
-	// Schedule the Loot game-mode banner (0.5 s after spawn)
-	pPlayer->m_iShowGameModeMessage = (int)(gpGlobals->time + 0.5f);
+	// Schedule the Loot game-mode banner (0.5 s after spawn); not on mid-round respawns
+	if ( !bRespawn )
+		pPlayer->m_iShowGameModeMessage = (int)(gpGlobals->time + 0.5f);
 }
 
 // ============================================================
@@ -2372,6 +2459,38 @@ void CHalfLifeLoot::PlayerKilled( CBasePlayer *pVictim,
 		DropCharm( pVictim, dropPos );
 	}
 
+	// Decide whether this death is a respawn or an elimination.  Evaluated
+	// after DropCharm, so a carrier's death already counts as "loot in play".
+	int idx  = pVictim->entindex();
+	int team = pVictim->m_iLootTeam;
+	if ( g_GameInProgress && pVictim->IsInArena && m_flCelebrationEndTime == 0 &&
+	     idx >= 1 && idx <= 32 && team >= 0 && team < 4 )
+	{
+		BOOL searching = IsLootSearchPhase();
+		if ( searching || m_iTeamTickets[team] > 0 )
+		{
+			if ( !searching )
+				m_iTeamTickets[team]--;
+
+			m_flRespawnAt[idx] = gpGlobals->time + LOOT_RESPAWN_DELAY;
+			pVictim->m_flForceToObserverTime = 0;
+
+			if ( searching )
+				ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_RespawnSearch",
+				             UTIL_dtos1( (int)LOOT_RESPAWN_DELAY ) );
+			else
+				ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_RespawnTickets",
+				             UTIL_dtos1( (int)LOOT_RESPAWN_DELAY ),
+				             UTIL_dtos2( m_iTeamTickets[team] ) );
+			return;
+		}
+
+		ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_NoReinforcements" );
+	}
+
+	if ( idx >= 1 && idx <= 32 )
+		m_flRespawnAt[idx] = 0;
+
 	if ( !pVictim->m_flForceToObserverTime )
 		pVictim->m_flForceToObserverTime = gpGlobals->time + 3.0f;
 }
@@ -2388,6 +2507,10 @@ void CHalfLifeLoot::ClientDisconnected( edict_t *pClient )
 		CBasePlayer *pPlayer = (CBasePlayer *)CBaseEntity::Instance( pClient );
 		if ( pPlayer && pPlayer->m_bHoldingLoot )
 			DropCharm( pPlayer, pPlayer->pev->origin );
+
+		int idx = ENTINDEX( pClient );
+		if ( idx >= 1 && idx <= 32 )
+			m_flRespawnAt[idx] = 0;
 	}
 }
 
@@ -2410,10 +2533,19 @@ void CHalfLifeLoot::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuffe
 }
 
 // ============================================================
-// FPlayerCanRespawn  (no respawning in Loot rounds)
+// FPlayerCanRespawn
+//   Only players granted a respawn by PlayerKilled come back, once
+//   their delay has run out; everyone else is eliminated to spectator.
 // ============================================================
 BOOL CHalfLifeLoot::FPlayerCanRespawn( CBasePlayer *pPlayer )
 {
+	if ( LootRespawnPending( pPlayer ) )
+	{
+		if ( !g_GameInProgress || m_flCelebrationEndTime > 0 || !pPlayer->IsInArena )
+			return FALSE;  // round is ending; EndRound moves everyone to spectator
+		return gpGlobals->time >= m_flRespawnAt[pPlayer->entindex()];
+	}
+
 	if ( !pPlayer->IsAlive() && !pPlayer->m_flForceToObserverTime )
 		pPlayer->m_flForceToObserverTime = gpGlobals->time + 3.0f;
 	return FALSE;

@@ -124,4 +124,13 @@ private:
 
 	// Per-player cooldown for "weapon limit" hint (indexed by ENTINDEX, 1-based)
 	float   m_flWeaponHintTime[33];
+
+	// In-round respawns (loot is the objective, not elimination).
+	//   Search phase (loot still hidden in a crate): free respawns.
+	//   Once the loot surfaces: each respawn spends one team reinforcement.
+	BOOL    IsLootSearchPhase( void );
+	BOOL    LootRespawnPending( CBasePlayer *pPlayer );
+	float   m_flRespawnAt[33];       // ENTINDEX-indexed; 0 = no respawn granted (eliminated / alive)
+	int     m_iTeamTickets[4];       // reinforcements left per team after the loot surfaces
+	BOOL    m_bTicketsAnnounced;     // one-shot "reinforcements now count" broadcast
 };
