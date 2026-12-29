@@ -414,49 +414,201 @@ CHalfLifeLoot::CHalfLifeLoot()
 }
 
 // ============================================================
+// Reachability helpers for FindSafeFloorPosition
+//
+//   A point trace (hull 0) ignores CLIP brushes, so dropping a
+//   random XY from the sky can land behind an invisible player
+//   clip (fences, map borders).  Every candidate is instead
+//   derived from a spot a player can already stand on (anchor)
+//   and moved only with human_hull traces, which collide with
+//   CLIP brushes, func_wall and every other player-blocking solid.
+// ============================================================
+
+// Fall height a player survives without damage (PLAYER_MAX_SAFE_FALL_SPEED
+// 580 u/s at sv_gravity 800 is ~210 u).  Larger drops are rejected so a
+// candidate is never somewhere only reachable by dying on the way down.
+static const float LOOT_WALK_MAX_DROP  = 200.0f;
+static const float LOOT_WALK_STEP_LIFT = 18.0f;  // climbs one stair step per hop
+static const int   LOOT_MAX_ANCHORS    = 128;
+
+// Set by SpawnLootEntities so a new round never reuses a previous round's
+// (or previous map's) anchor cache.
+static BOOL s_bLootAnchorsDirty = TRUE;
+
+// Settle a hull-centre position onto the floor below it.  Returns FALSE when
+// there is no floor within maxDrop or the hull starts in solid.
+static BOOL LootDropHullToFloor( Vector &pos, float maxDrop )
+{
+	TraceResult tr;
+	UTIL_TraceHull( pos, pos - Vector(0, 0, maxDrop), ignore_monsters,
+	                human_hull, ENT(0), &tr );
+	if ( tr.fStartSolid || tr.fAllSolid ) return FALSE;
+	if ( tr.flFraction >= 1.0f )          return FALSE;  // chasm / void
+	if ( tr.vecPlaneNormal.z < 0.7f )     return FALSE;  // too steep to stand on
+	pos = tr.vecEndPos;
+	return TRUE;
+}
+
+// Convert an entity origin (spawn point at hull centre, item at floor level)
+// into a standing hull-centre position.  Tries a few lifts so both cases work.
+static BOOL LootAnchorFromOrigin( const Vector &origin, Vector &out )
+{
+	static const float lifts[] = { 0.0f, 18.0f, 37.0f, 48.0f };
+	for ( int i = 0; i < (int)ARRAYSIZE(lifts); i++ )
+	{
+		Vector p = origin + Vector(0, 0, lifts[i]);
+		TraceResult tr;
+		UTIL_TraceHull( p, p, ignore_monsters, human_hull, ENT(0), &tr );
+		if ( tr.fStartSolid ) continue;
+		if ( !LootDropHullToFloor( p, 128.0f ) ) continue;
+		out = p;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// TRUE when pos lies inside a volume a crate or goal must never occupy.
+static BOOL LootInHazardVolume( const Vector &pos )
+{
+	static const char *hazards[] = { "trigger_hurt", "trigger_teleport" };
+	for ( int h = 0; h < (int)ARRAYSIZE(hazards); h++ )
+	{
+		CBaseEntity *pEnt = NULL;
+		while ( (pEnt = UTIL_FindEntityByClassname( pEnt, hazards[h] )) != NULL )
+		{
+			const Vector &mn = pEnt->pev->absmin;
+			const Vector &mx = pEnt->pev->absmax;
+			if ( pos.x > mn.x - 32 && pos.x < mx.x + 32 &&
+			     pos.y > mn.y - 32 && pos.y < mx.y + 32 &&
+			     pos.z > mn.z - 72 && pos.z < mx.z + 36 )
+				return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// Gather standing positions known to be reachable: deathmatch spawns,
+// living players, and map-placed weapons / ammo / items (not owned).
+static int LootGatherAnchors( Vector *anchors, int maxAnchors )
+{
+	int n = 0;
+
+	CBaseEntity *pSpot = NULL;
+	while ( n < maxAnchors &&
+	        (pSpot = UTIL_FindEntityByClassname( pSpot, "info_player_deathmatch" )) != NULL )
+		if ( LootAnchorFromOrigin( pSpot->pev->origin, anchors[n] ) ) n++;
+
+	for ( int i = 1; i <= gpGlobals->maxClients && n < maxAnchors; i++ )
+	{
+		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
+		if ( !plr || !plr->IsAlive() || plr->IsSpectator() ) continue;
+		if ( !FBitSet( plr->pev->flags, FL_ONGROUND ) ) continue;
+		if ( LootAnchorFromOrigin( plr->pev->origin, anchors[n] ) ) n++;
+	}
+
+	static const char *prefixes[] = { "weapon_", "ammo_", "item_" };
+	for ( int e = 1; e < gpGlobals->maxEntities && n < maxAnchors; e++ )
+	{
+		edict_t *pEdict = INDEXENT( e );
+		if ( !pEdict || pEdict->free || pEdict->v.owner ) continue;
+		if ( pEdict->v.effects & EF_NODRAW ) continue;
+		const char *cls = STRING( pEdict->v.classname );
+		if ( !cls ) continue;
+		BOOL match = FALSE;
+		for ( int p = 0; p < (int)ARRAYSIZE(prefixes) && !match; p++ )
+			if ( !strncmp( cls, prefixes[p], strlen(prefixes[p]) ) ) match = TRUE;
+		if ( !match ) continue;
+		if ( LootAnchorFromOrigin( pEdict->v.origin, anchors[n] ) ) n++;
+	}
+
+	return n;
+}
+
+// ============================================================
 // FindSafeFloorPosition
-//   Random XY within world bounds, trace down to floor,
-//   hull-check for clearance, enforce min distance from avoid.
+//   Pick a reachable anchor, then walk 1-3 random hops with
+//   human_hull traces (each hop lifts one step, moves
+//   horizontally, and drops back to the floor).  Because every
+//   segment is a player-hull sweep, the result is connected to
+//   the anchor by a path a player can walk, never behind CLIP.
+//   Returns floor + 48 (same contract as before: the crate
+//   tosses down onto the floor, the goal hovers above it).
 // ============================================================
 BOOL CHalfLifeLoot::FindSafeFloorPosition( Vector &out, float minDistFromAvoid,
                                             Vector avoid, int maxAttempts )
 {
-	edict_t *worldEdict = ENT(0);
-	Vector worldMin = VARS(worldEdict)->absmin;
-	Vector worldMax = VARS(worldEdict)->absmax;
-
-	// Sanity-check world bounds
-	if ( (worldMax - worldMin).Length() < 256 )
+	// SpawnLootEntities calls this ~100+ times in one frame; gather once per frame.
+	static Vector anchors[LOOT_MAX_ANCHORS];
+	static int    nAnchors       = 0;
+	static float  flAnchorsTime  = -1.0f;
+	if ( s_bLootAnchorsDirty || flAnchorsTime != gpGlobals->time || nAnchors == 0 )
 	{
-		worldMin = Vector(-4096, -4096, -4096);
-		worldMax = Vector( 4096,  4096,  4096);
+		nAnchors      = LootGatherAnchors( anchors, LOOT_MAX_ANCHORS );
+		flAnchorsTime = gpGlobals->time;
+		s_bLootAnchorsDirty = FALSE;
+	}
+	if ( nAnchors == 0 )
+	{
+		ALERT( at_console, "[Loot] No reachable anchors found for crate/goal placement\n" );
+		return FALSE;
 	}
 
 	for ( int attempt = 0; attempt < maxAttempts; attempt++ )
 	{
-		float x = worldMin.x + RANDOM_FLOAT(0, 1) * (worldMax.x - worldMin.x);
-		float y = worldMin.y + RANDOM_FLOAT(0, 1) * (worldMax.y - worldMin.y);
+		Vector pos = anchors[ RANDOM_LONG(0, nAnchors - 1) ];
+		BOOL ok = TRUE;
 
-		// Trace downward from near ceiling
-		Vector start( x, y, worldMax.z - 32 );
-		Vector end  ( x, y, worldMin.z + 32 );
+		int hops = RANDOM_LONG( 1, 3 );
+		for ( int h = 0; h < hops && ok; h++ )
+		{
+			// Lift one stair step so the sweep can climb stairs and kerbs
+			TraceResult tr;
+			UTIL_TraceHull( pos, pos + Vector(0, 0, LOOT_WALK_STEP_LIFT), ignore_monsters,
+			                human_hull, ENT(0), &tr );
+			if ( tr.fStartSolid ) { ok = FALSE; break; }
+			Vector start = tr.vecEndPos;
 
-		TraceResult tr;
-		UTIL_TraceLine( start, end, ignore_monsters, ENT(0), &tr );
+			// Horizontal sweep in a random direction
+			float yaw  = RANDOM_FLOAT( 0, 2.0f * M_PI );
+			Vector dir( cos(yaw), sin(yaw), 0 );
+			float dist = RANDOM_FLOAT( 128.0f, 768.0f );
+			UTIL_TraceHull( start, start + dir * dist, ignore_monsters,
+			                human_hull, ENT(0), &tr );
+			if ( tr.fStartSolid || tr.fAllSolid ) { ok = FALSE; break; }
 
-		if ( tr.flFraction >= 1.0f ) continue;  // no floor
-		if ( tr.fAllSolid )          continue;
+			Vector end = tr.vecEndPos;
+			if ( tr.flFraction < 1.0f )
+			{
+				// Back off the wall we hit so the crate isn't flush against it
+				float moved = dist * tr.flFraction;
+				float back  = ( moved > 24.0f ) ? 24.0f : moved;
+				end = end - dir * back;
+			}
 
-		Vector testPos = tr.vecEndPos + Vector(0, 0, 48);
+			// Drop to the floor; a fall too long to survive is not a path
+			if ( !LootDropHullToFloor( end, LOOT_WALK_STEP_LIFT + LOOT_WALK_MAX_DROP ) )
+				{ ok = FALSE; break; }
+			pos = end;
+		}
+		if ( !ok ) continue;
 
-		// Check minimum separation
+		// pos is a standing hull centre: floor = pos.z - 36
+		Vector floorPos = pos - Vector(0, 0, 36);
+		Vector testPos  = floorPos + Vector(0, 0, 48);
+
 		if ( minDistFromAvoid > 0 && (testPos - avoid).Length() < minDistFromAvoid )
 			continue;
 
-		// Check that a player hull fits here
-		TraceResult hullTr;
-		UTIL_TraceHull( testPos, testPos, dont_ignore_monsters, human_hull, ENT(0), &hullTr );
-		if ( hullTr.fStartSolid ) continue;
+		// No water, slime, lava or sky at the spot
+		if ( UTIL_PointContents( pos ) != CONTENTS_EMPTY ) continue;
+		if ( LootInHazardVolume( pos ) ) continue;
+
+		// The 64x64x64 crate must fit: large_hull (64 wide, 72 tall) centred
+		// 36 above the floor covers the crate footprint.
+		TraceResult fitTr;
+		UTIL_TraceHull( floorPos + Vector(0, 0, 37), floorPos + Vector(0, 0, 37),
+		                ignore_monsters, large_hull, ENT(0), &fitTr );
+		if ( fitTr.fStartSolid ) continue;
 
 		out = testPos;
 		return TRUE;
@@ -626,6 +778,8 @@ void CHalfLifeLoot::SpawnLootAtPosition( Vector origin )
 // ============================================================
 void CHalfLifeLoot::SpawnLootEntities( void )
 {
+	s_bLootAnchorsDirty = TRUE;  // re-gather reachable anchors for this round
+
 	int count = m_iPlayersInGame * 3;
 	if ( count < 3  ) count = 3;
 	if ( count > 32 ) count = 32;
