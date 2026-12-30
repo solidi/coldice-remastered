@@ -614,6 +614,7 @@ public:
 	int      m_iElectedGameMode;                 // gameplay-vote winner pending mp_gamemode apply; -1 = use g_GameMode
 	float    m_fGameplayVoteTime;               // mid-game gamemodes RTV open expiry (0 = inactive)
 	float    m_fMapVoteTime;                    // mid-game maps RTV open expiry (0 = inactive)
+	BOOL     MutatorRTVVoteOpen( void ) { return m_fMutatorVoteTime > gpGlobals->time; }
 	BOOL     m_bSkipIntermissionVoting;         // set by gameplay/maps RTV success to keep intermission short/no extra votes
 	float    m_fLastVoteCastTime;               // time of the latest vote on any panel; early close fires VOTE_EARLY_CLOSE_DELAY after it
 	float    m_fEarlyCloseNoticeEnd;            // nominal end of the vote window the "all votes are in" notice was printed for
