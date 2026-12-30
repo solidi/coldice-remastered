@@ -563,7 +563,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 					if (gameIndex == GAME_TEAMPLAY)
 					{
-						SERVER_COMMAND("mp_gamemode 0\n");
+						SERVER_COMMAND("mp_gamemode teamplay\n"); // by name: CWorld::SetGameMode reads "0" as GAME_FFA and resets mp_teamplay
 						SERVER_COMMAND("mp_teamplay 1\n");
 					}
 					else
@@ -1720,7 +1720,7 @@ void CHalfLifeMultiplay::CheckGameplayRTV( BOOL forceClose )
 
 		if (gameIndex == GAME_TEAMPLAY)
 		{
-			SERVER_COMMAND("mp_gamemode 0\n");
+			SERVER_COMMAND("mp_gamemode teamplay\n"); // by name: CWorld::SetGameMode reads "0" as GAME_FFA and resets mp_teamplay
 			SERVER_COMMAND("mp_teamplay 1\n");
 		}
 		else
