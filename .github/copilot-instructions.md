@@ -2,12 +2,18 @@
 
 These instructions guide Copilot reviews for C/C++ changes under this source tree.
 
+## Read first: this repo is a submodule
+- This repository (`coldice-remastered`) is checked out as the `workspace/src` submodule of the parent `hl-mods` repo. It is a separate git repository, and its pull requests contain only game code.
+- Context docs (`workspace/ai/*.md`, `workspace/plan/*.md`), `redist/` files (readme, changelog, `server_commands.txt`, `settings.scr`, titles, manifests), localization overlays, assets and the Grave Bot live in other repositories. They change in a separate parent PR that also bumps this submodule's pointer. You cannot see that PR.
+- So never flag a PR here for missing doc, readme, changelog, manifest, localization or bot changes. Do not ask for them to be "added to this PR" and do not ask whether they exist. Where a checklist below names a parent-repo file, review only the parts of it that are in this tree.
+- The opposite mistake happens in parent PRs: a reviewer that sees only docs and a one-line `Subproject commit` change for `workspace/src` asks whether the code was included. That one-line change is the code. The parent repo's instructions cover it; it never needs a comment in this repo.
+
 ## Primary Objective
 - Ensure C++ changes build and link cleanly for both game binaries:
   - client DLL (`cl_dll`),
   - server/game DLL (`dlls`).
 - Prevent behavior regressions caused by client/server drift.
-- This source tree is part of the larger `hl-mods` repository, where `workspace/` is one top-level folder alongside the other game and packaging folders.
+- This source tree is the `workspace/src` submodule of the larger `hl-mods` repository (see "Read first" above).
 
 ## Required Review Focus
 1. Dual-target build impact
@@ -69,7 +75,7 @@ These instructions guide Copilot reviews for C/C++ changes under this source tre
   - run a basic in-game smoke test that exercises changed behavior.
 - If a full build was not verified, explicitly state that as a risk.
 - The canonical build runs from the parent repo: `workspace/Build-Windows.ps1 -ConfigFile steam`. `projects/vs2019/hldll.vcxproj` takes `$(GrapplingHook);$(Weapons);$(BuildValues)` from MSBuild `/p:` properties passed by the parent's `powershell/Compile-DLL.psm1`, so a bare MSBuild of `hldll` drops the weapon defines. Linux builds use `linux/Makefile.hldll` and `linux/Makefile.hl_cdll` through the parent's `build-linux.sh`.
-- Behavior changes should update the matching context doc in the parent repo's `workspace/ai/` (spoke index: `workspace/ai/cir.md`).
+- Behavior changes are documented in the parent repo's `workspace/ai/` (spoke index: `workspace/ai/cir.md`) in the parent PR, which you cannot see. Do not flag a missing doc update here.
 
 ## Review Output Format
 - Report findings first, ordered by severity: Critical, High, Medium, Low.
