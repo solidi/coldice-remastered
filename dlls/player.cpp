@@ -1393,7 +1393,7 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 	m_pLastItem = NULL;
 	m_pLastRef  = NULL;  // prevent stale pointer surviving across death/respawn
 	ClearHolster();
-	// Every item below is Drop()'d, which replaces any pending EndPunch think.
+	// Every item below is Drop()'d; end any punch still running on one.
 	ClearPunchAction( m_hPunchItem );
 
 	if ( m_pTank != NULL )
@@ -4028,6 +4028,26 @@ void CBasePlayer::PreThink(void)
 		m_fKickEndTime = 0;
 	}
 
+	// The punch ends here, not in a weapon think: reloads and weapon switches
+	// reset weapon thinks, which left EFLAG_PUNCH stuck (client looped the punch).
+	if (m_fPunchEndTime && m_fPunchEndTime < gpGlobals->time)
+	{
+		CBaseEntity *pPunch = m_hPunchItem;
+		CBasePlayerWeapon *pWeapon = NULL;
+		if (pPunch)
+		{
+			CBasePlayerItem *pItem = (CBasePlayerItem *)pPunch;
+			if (pItem->m_pPlayer == this)
+				pWeapon = (CBasePlayerWeapon *)pItem->GetWeaponPtr();
+		}
+
+		m_fPunchEndTime = 0;
+		if (pWeapon)
+			pWeapon->EndPunch();
+		m_EFlags &= ~EFLAG_PUNCH;
+		m_hPunchItem = NULL;
+	}
+
 	// Backstop: the weapon running a punch was freed before EndPunch could fire.
 	if (FBitSet(m_EFlags, EFLAG_PUNCH) && m_hPunchItem == NULL)
 		m_EFlags &= ~EFLAG_PUNCH;
@@ -5269,6 +5289,7 @@ void CBasePlayer::Spawn( void )
 	ClearHolster();
 	m_flHolsterProvokeTime = 0;
 	m_hPunchItem = NULL;
+	m_fPunchEndTime = 0;
 	m_fInitHUD = TRUE;
 	m_iClientHideHUD = -1;  // force this to be recalculated
 	m_fWeapon = FALSE;
@@ -6906,6 +6927,7 @@ void CBasePlayer::ClearPunchAction( CBaseEntity *pItem )
 		return;
 
 	m_hPunchItem = NULL;
+	m_fPunchEndTime = 0;
 	m_EFlags &= ~EFLAG_PUNCH;
 }
 
@@ -7013,6 +7035,15 @@ void CBasePlayer::AutoMelee()
 
 	if (m_flNextAutoMelee > gpGlobals->time)
 		return;
+
+	// Never interrupt a reload: a two-handed punch holsters the weapon, which
+	// cancels the reload. Shotguns reload shell by shell (m_fInSpecialReload).
+	if (m_pActiveItem)
+	{
+		CBasePlayerWeapon *pActive = (CBasePlayerWeapon *)m_pActiveItem->GetWeaponPtr();
+		if (pActive && (pActive->m_fInReload || pActive->m_fInSpecialReload))
+			return;
+	}
 
 	TraceResult tr;
 	UTIL_MakeVectors(pev->v_angle);
@@ -8112,8 +8143,8 @@ int CBasePlayer::RemovePlayerItem( CBasePlayerItem *pItem )
 	if (!pItem)
 		return FALSE;
 
-	// A holstered punch runs on an inactive proxy weapon; its EndPunch think is
-	// about to be replaced by Kill()/Drop(), so finish the punch here.
+	// The punch may run on this item (an inactive holster proxy too), which is
+	// about to be Kill()'d or Drop()'d, so finish the punch here.
 	ClearPunchAction( pItem );
 		
 	if (m_pActiveItem == pItem)

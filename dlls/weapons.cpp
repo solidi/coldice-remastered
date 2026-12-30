@@ -1742,7 +1742,10 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 			}
 		}
 	}
-	else if ( m_pPlayer->pev->button & IN_RELOAD && (iMaxClip() != WEAPON_NOCLIP || AcceptReload()) && !m_fInReload ) 
+	// Not while this weapon's punch is in flight: EndPunch redeploys it, and
+	// DefaultDeploy cancels the reload (any punch source, auto-melee or manual).
+	else if ( m_pPlayer->pev->button & IN_RELOAD && (iMaxClip() != WEAPON_NOCLIP || AcceptReload()) && !m_fInReload &&
+			  !(m_pPlayer->m_fPunchEndTime && (CBaseEntity *)m_pPlayer->m_hPunchItem == this) )
 	{
 		if (m_pPlayer->m_iHoldingItem) {
 			m_pPlayer->ReleaseHeldItem(100);
@@ -3449,8 +3452,10 @@ void CBasePlayerWeapon::PunchAttack( BOOL holdingSomething )
 	// delay the decal a bit
 	m_trBootHit = tr;
 
-	SetThink( &CBasePlayerWeapon::EndPunch );
-	pev->nextthink = gpGlobals->time + (0.28 * g_pGameRules->WeaponMultipler());
+	// Ended from CBasePlayer::PreThink, like the kick (m_fKickEndTime). A think on
+	// this weapon was wiped when a reload or weapon switch reset it (many Holster()
+	// overrides SetThink(NULL)), leaving EFLAG_PUNCH set and the client looping v_fists.
+	m_pPlayer->m_fPunchEndTime = gpGlobals->time + (0.28 * g_pGameRules->WeaponMultipler());
 	m_pPlayer->m_hPunchItem = this;
 
 	if (checkWeapon)
@@ -3477,6 +3482,7 @@ void CBasePlayerWeapon::EndPunch( void )
 	if (m_pPlayer)
 	{
 		m_pPlayer->m_EFlags &= ~EFLAG_PUNCH;
+		m_pPlayer->m_fPunchEndTime = 0;
 		if ((CBaseEntity *)m_pPlayer->m_hPunchItem == this)
 			m_pPlayer->m_hPunchItem = NULL;
 	}
