@@ -159,6 +159,7 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 	m_bSkipIntermissionVoting = FALSE;
 	m_fLastVoteCastTime = 0;
 	m_fEarlyCloseNoticeEnd = 0;
+	m_fIdleCloseNoticeEnd = 0;
 	m_iBotVoteKind = BOT_VOTE_NONE;
 	m_fBotVoteDeadline = 0;
 	memset(m_fBotVoteNext, 0, sizeof(m_fBotVoteNext));
@@ -1084,9 +1085,16 @@ void CHalfLifeMultiplay :: Think ( void )
 // vote counts as casting one. Applies to every RTV vote and every end-of-game
 // vote phase. Bots are ignored (they vote when a panel opens), and a vote with
 // no eligible humans runs its full length.
+//
+// Idle close: with VOTE_IDLE_CLOSE_MIN_VOTERS or more eligible humans, one
+// holdout does not hold the vote for everyone. Once all but one have a full
+// ballot, the vote closes mp_voteidleclose seconds after the last vote cast
+// (0 turns this off). A holdout who is still picking rows stamps
+// m_fLastVoteCastTime too, so an active voter is never cut off mid-ballot.
 // ---------------------------------------------------------------------------
 
 #define VOTE_EARLY_CLOSE_DELAY 2.0f
+#define VOTE_IDLE_CLOSE_MIN_VOTERS 3 // a 1v1 always waits for both players
 
 enum vote_ballot_e
 {
@@ -1108,9 +1116,12 @@ static BOOL BallotRowsVoted( const int *rowVotes, int rowCount )
 	return TRUE;
 }
 
-BOOL CHalfLifeMultiplay::AllEligibleVotersVoted( int ballot )
+// Returns the number of eligible human voters; *pVoted gets how many of them
+// have a full ballot in the open vote.
+int CHalfLifeMultiplay::CountEligibleVoters( int ballot, int *pVoted )
 {
 	int eligible = 0;
+	int votedCount = 0;
 
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
@@ -1136,30 +1147,60 @@ BOOL CHalfLifeMultiplay::AllEligibleVotersVoted( int ballot )
 			voted = BallotRowsVoted( m_iBotOptionsVotes[idx], m_iActiveBotOptionsCount );
 			break;
 		}
-		if ( !voted )
-			return FALSE;
+		if ( voted )
+			votedCount++;
 	}
 
-	return ( eligible > 0 ) ? TRUE : FALSE;
+	if ( pVoted )
+		*pVoted = votedCount;
+	return eligible;
 }
 
 // Returns when the open vote with this ballot and nominal end should close.
 float CHalfLifeMultiplay::VoteEarlyCloseTime( int ballot, float nominalEnd )
 {
 	// Bots vote a few seconds after the panel opens; wait for them too.
-	if ( !AllEligibleVotersVoted( ballot ) || BotVotesPending() )
+	if ( BotVotesPending() )
 		return nominalEnd;
 
-	float closeAt = m_fLastVoteCastTime + VOTE_EARLY_CLOSE_DELAY;
+	int voted = 0;
+	int eligible = CountEligibleVoters( ballot, &voted );
+	if ( eligible <= 0 )
+		return nominalEnd;
+
+	if ( voted >= eligible )
+	{
+		float closeAt = m_fLastVoteCastTime + VOTE_EARLY_CLOSE_DELAY;
+		if ( closeAt >= nominalEnd )
+			return nominalEnd;
+
+		// Announce once per vote window, and only when it saves real time.
+		if ( fabs( m_fEarlyCloseNoticeEnd - nominalEnd ) > 0.01f )
+		{
+			m_fEarlyCloseNoticeEnd = nominalEnd;
+			if ( nominalEnd - closeAt >= 1.0f )
+				UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_AllVotesAreIn" );
+		}
+
+		return closeAt;
+	}
+
+	// Idle close: everyone but one holdout has voted. Ballots are reset when
+	// the vote opens, so at least two votes landed in this window and
+	// m_fLastVoteCastTime belongs to it.
+	int idleDelay = (int)voteidleclose.value;
+	if ( idleDelay <= 0 || eligible < VOTE_IDLE_CLOSE_MIN_VOTERS || voted != eligible - 1 )
+		return nominalEnd;
+
+	float closeAt = m_fLastVoteCastTime + idleDelay;
 	if ( closeAt >= nominalEnd )
 		return nominalEnd;
 
-	// Announce once per vote window, and only when it saves real time.
-	if ( fabs( m_fEarlyCloseNoticeEnd - nominalEnd ) > 0.01f )
+	if ( fabs( m_fIdleCloseNoticeEnd - nominalEnd ) > 0.01f )
 	{
-		m_fEarlyCloseNoticeEnd = nominalEnd;
+		m_fIdleCloseNoticeEnd = nominalEnd;
 		if ( nominalEnd - closeAt >= 1.0f )
-			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_AllVotesAreIn" );
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_IdleClose", UTIL_dtos1( idleDelay ) );
 	}
 
 	return closeAt;
@@ -4106,6 +4147,7 @@ void CHalfLifeMultiplay :: GoToIntermission( void )
 	g_flIntermissionStartTime = gpGlobals->time;
 	m_flIntermissionVoteShift = 0;
 	m_fEarlyCloseNoticeEnd = 0;
+	m_fIdleCloseNoticeEnd = 0;
 
 	if (voting.value >= 10 && !m_bSkipIntermissionVoting)
 	{

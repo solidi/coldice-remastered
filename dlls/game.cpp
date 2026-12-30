@@ -83,6 +83,7 @@ cvar_t	busterscount = {"mp_busterscount","1", FCVAR_SERVER };
 cvar_t	slowbullets = {"sv_slowbullets","0", FCVAR_SERVER };
 cvar_t	breakabletime = {"sv_breakabletime","20", FCVAR_SERVER };
 cvar_t	voting = {"mp_voting","15", FCVAR_SERVER };
+cvar_t	voteidleclose = {"mp_voteidleclose","5", FCVAR_SERVER }; // secs without a new vote before closing when all but one human voted (0 = off)
 cvar_t	rtvtime = {"mp_rtvtime","60", FCVAR_SERVER };
 cvar_t	rtvcooldown = {"mp_rtvcooldown","10", FCVAR_SERVER };
 cvar_t	botsvote = {"sv_botsvote","1", FCVAR_SERVER };
@@ -764,6 +765,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER(&slowbullets);
 	CVAR_REGISTER(&breakabletime);
 	CVAR_REGISTER(&voting);
+	CVAR_REGISTER(&voteidleclose);
 	CVAR_REGISTER(&rtvtime);
 	CVAR_REGISTER(&rtvcooldown);
 	CVAR_REGISTER(&botsvote);

@@ -617,6 +617,7 @@ public:
 	BOOL     m_bSkipIntermissionVoting;         // set by gameplay/maps RTV success to keep intermission short/no extra votes
 	float    m_fLastVoteCastTime;               // time of the latest vote on any panel; early close fires VOTE_EARLY_CLOSE_DELAY after it
 	float    m_fEarlyCloseNoticeEnd;            // nominal end of the vote window the "all votes are in" notice was printed for
+	float    m_fIdleCloseNoticeEnd;             // same, for the "waiting on one player" idle-close notice
 
 	// Delayed bot voting (ScheduleBotVotes / ProcessBotVotes). One vote is open at a time.
 	int      m_iBotVoteKind;                    // BOT_VOTE_* of the open vote, BOT_VOTE_NONE when idle
@@ -646,7 +647,7 @@ protected:
 	void SendMOTDToClient( edict_t *client );
 	void SendMapListToClient( edict_t *client );
 	void CheckIntermissionVoteEarlyClose( int timeLeft );
-	BOOL AllEligibleVotersVoted( int ballot );
+	int CountEligibleVoters( int ballot, int *pVoted );
 	float VoteEarlyCloseTime( int ballot, float nominalEnd );
 	void EarlyCloseRTVWindow( float &voteEnd, int ballot );
 	BOOL BotVoteKindOpen( int kind );
