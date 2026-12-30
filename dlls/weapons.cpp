@@ -1742,7 +1742,10 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 			}
 		}
 	}
-	else if ( m_pPlayer->pev->button & IN_RELOAD && (iMaxClip() != WEAPON_NOCLIP || AcceptReload()) && !m_fInReload ) 
+	// Not while this weapon's punch is in flight: EndPunch redeploys it, and
+	// DefaultDeploy cancels the reload (any punch source, auto-melee or manual).
+	else if ( m_pPlayer->pev->button & IN_RELOAD && (iMaxClip() != WEAPON_NOCLIP || AcceptReload()) && !m_fInReload &&
+			  !(m_pPlayer->m_fPunchEndTime && (CBaseEntity *)m_pPlayer->m_hPunchItem == this) )
 	{
 		if (m_pPlayer->m_iHoldingItem) {
 			m_pPlayer->ReleaseHeldItem(100);
