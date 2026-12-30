@@ -388,6 +388,7 @@ public:
 #define VOTE_MUTATORS_OPEN 4
 #define VOTE_MAPS_TRANSITION 5
 #define VOTE_MAPS_OPEN 6
+#define VOTE_TRANSITION_TIME 2 // seconds between intermission vote phases (5 phases, so the schedule is voting*5 + 5*gap)
 
 // Which vote panel bots are voting in (CHalfLifeMultiplay::ScheduleBotVotes).
 enum bot_vote_kind_e

@@ -82,7 +82,7 @@ cvar_t	ctctoadcount = {"mp_ctctoadcount","1", FCVAR_SERVER };
 cvar_t	busterscount = {"mp_busterscount","1", FCVAR_SERVER };
 cvar_t	slowbullets = {"sv_slowbullets","0", FCVAR_SERVER };
 cvar_t	breakabletime = {"sv_breakabletime","20", FCVAR_SERVER };
-cvar_t	voting = {"mp_voting","30", FCVAR_SERVER };
+cvar_t	voting = {"mp_voting","15", FCVAR_SERVER };
 cvar_t	rtvtime = {"mp_rtvtime","60", FCVAR_SERVER };
 cvar_t	rtvcooldown = {"mp_rtvcooldown","10", FCVAR_SERVER };
 cvar_t	botsvote = {"sv_botsvote","1", FCVAR_SERVER };
@@ -112,7 +112,7 @@ cvar_t	hunterselfcost = {"mp_hunterselfcost","1", FCVAR_SERVER };
 
 cvar_t  allow_spectators = { "allow_spectators", "0.0", FCVAR_SERVER };		// 0 prevents players from being spectators
 
-cvar_t  mp_chattime = {"mp_chattime","10", FCVAR_SERVER };
+cvar_t  mp_chattime = {"mp_chattime","5", FCVAR_SERVER };
 
 // Engine Cvars
 cvar_t 	*g_psv_gravity = NULL;
