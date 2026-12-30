@@ -388,6 +388,7 @@ public:
 #define VOTE_MUTATORS_OPEN 4
 #define VOTE_MAPS_TRANSITION 5
 #define VOTE_MAPS_OPEN 6
+#define VOTE_TRANSITION_TIME 2 // seconds between intermission vote phases (5 phases, so the schedule is voting*5 + 5*gap)
 
 // Which vote panel bots are voting in (CHalfLifeMultiplay::ScheduleBotVotes).
 enum bot_vote_kind_e
@@ -613,9 +614,11 @@ public:
 	int      m_iElectedGameMode;                 // gameplay-vote winner pending mp_gamemode apply; -1 = use g_GameMode
 	float    m_fGameplayVoteTime;               // mid-game gamemodes RTV open expiry (0 = inactive)
 	float    m_fMapVoteTime;                    // mid-game maps RTV open expiry (0 = inactive)
+	BOOL     MutatorRTVVoteOpen( void ) { return m_fMutatorVoteTime > gpGlobals->time; }
 	BOOL     m_bSkipIntermissionVoting;         // set by gameplay/maps RTV success to keep intermission short/no extra votes
 	float    m_fLastVoteCastTime;               // time of the latest vote on any panel; early close fires VOTE_EARLY_CLOSE_DELAY after it
 	float    m_fEarlyCloseNoticeEnd;            // nominal end of the vote window the "all votes are in" notice was printed for
+	float    m_fIdleCloseNoticeEnd;             // same, for the "waiting on one player" idle-close notice
 
 	// Delayed bot voting (ScheduleBotVotes / ProcessBotVotes). One vote is open at a time.
 	int      m_iBotVoteKind;                    // BOT_VOTE_* of the open vote, BOT_VOTE_NONE when idle
@@ -645,7 +648,7 @@ protected:
 	void SendMOTDToClient( edict_t *client );
 	void SendMapListToClient( edict_t *client );
 	void CheckIntermissionVoteEarlyClose( int timeLeft );
-	BOOL AllEligibleVotersVoted( int ballot );
+	int CountEligibleVoters( int ballot, int *pVoted );
 	float VoteEarlyCloseTime( int ballot, float nominalEnd );
 	void EarlyCloseRTVWindow( float &voteEnd, int ballot );
 	BOOL BotVoteKindOpen( int kind );

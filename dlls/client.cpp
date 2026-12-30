@@ -1260,11 +1260,75 @@ extern int gmsgSOptFor;
 extern int gmsgBOptFor;
 extern char *gamePlayModes[];
 
+enum single_vote_kind_e
+{
+	SINGLE_VOTE_NONE = 0,
+	SINGLE_VOTE_MAP,
+	SINGLE_VOTE_GAMEPLAY,
+	SINGLE_VOTE_MUTATOR
+};
+
+// Which single-pick ballot (m_iVoteCount) is open right now, from intermission
+// phase voting or a mid-game RTV window. Map is checked before gameplay and
+// mutator so a map pick never resolves to another vote's labels.
+static int OpenSingleVoteKind( void )
+{
+	if ( !g_pGameRules->IsMultiplayer() )
+		return SINGLE_VOTE_NONE;
+
+	CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
+	const BOOL rtvVoting = ( g_iRTVGateState == RTV_GATE_STATE_VOTING );
+
+	if ( mp->m_iVoteUnderway == VOTE_MAPS_OPEN ||
+		( rtvVoting && g_iRTVGateKind == RTV_GATE_KIND_MAPS ) ||
+		mp->m_fMapVoteTime > gpGlobals->time )
+		return SINGLE_VOTE_MAP;
+
+	if ( mp->m_iVoteUnderway == VOTE_GAMEPLAY_OPEN ||
+		( rtvVoting && g_iRTVGateKind == RTV_GATE_KIND_GAMEMODES ) ||
+		mp->m_fGameplayVoteTime > gpGlobals->time )
+		return SINGLE_VOTE_GAMEPLAY;
+
+	if ( mp->m_iVoteUnderway == VOTE_MUTATORS_OPEN ||
+		( rtvVoting && g_iRTVGateKind == RTV_GATE_KIND_MUTATOR ) ||
+		mp->MutatorRTVVoteOpen() )
+		return SINGLE_VOTE_MUTATOR;
+
+	return SINGLE_VOTE_NONE;
+}
+
+// Highest vote ID the open ballot's tally counts (IDs are 1-based); 0 if none.
+static int SingleVoteMaxId( int kind )
+{
+	switch ( kind )
+	{
+	case SINGLE_VOTE_MAP:      return g_iServerMapCount + 1;  // last ID is RANDOM
+	case SINGLE_VOTE_GAMEPLAY: return TOTAL_GAME_MODES + 2;   // every mode, then RANDOM
+	case SINGLE_VOTE_MUTATOR:  return MUTATOR_VOTE_SLOTS;     // mutators, RANDOM, INSTANT, CLEAR
+	}
+	return 0;
+}
+
 void Vote( CBasePlayer *pPlayer, int vote )
 {
 	if (pPlayer->m_fVoteCoolDown < gpGlobals->time)
 	{
-		if (vote > -1)
+		// Only record a pick the open ballot's tally will count. An out-of-range
+		// ID (or a vote with no ballot open) would still count as "voted" for
+		// early close and idle close, so it is rejected before anything is
+		// stored, broadcast or stamped in m_fLastVoteCastTime.
+		const int kind = OpenSingleVoteKind();
+		const int maxId = SingleVoteMaxId( kind );
+
+		if (kind == SINGLE_VOTE_NONE)
+		{
+			ALERT(at_aiconsole, "id[%d] vote #%d ignored: no vote is open\n", pPlayer->entindex(), vote);
+		}
+		else if (vote < 1 || vote > maxId)
+		{
+			ALERT(at_aiconsole, "id[%d] vote #%d ignored: valid votes are 1-%d\n", pPlayer->entindex(), vote, maxId);
+		}
+		else
 		{
 			MESSAGE_BEGIN(MSG_ALL, gmsgVoteFor);
 				WRITE_BYTE(pPlayer->entindex());
@@ -1272,8 +1336,7 @@ void Vote( CBasePlayer *pPlayer, int vote )
 			MESSAGE_END();
 
 			g_pGameRules->m_iVoteCount[pPlayer->entindex()-1] = vote;
-			if (g_pGameRules->IsMultiplayer())
-				((CHalfLifeMultiplay *)g_pGameRules)->m_fLastVoteCastTime = gpGlobals->time;
+			((CHalfLifeMultiplay *)g_pGameRules)->m_fLastVoteCastTime = gpGlobals->time;
 
 			MESSAGE_BEGIN(MSG_ONE_UNRELIABLE, gmsgPlayClientSound, NULL, pPlayer->edict());
 				WRITE_BYTE(CLIENT_SOUND_GREATJOB);
@@ -1281,26 +1344,15 @@ void Vote( CBasePlayer *pPlayer, int vote )
 
 			ALERT(at_aiconsole, "id[%d] voted for #%d\n", pPlayer->entindex(), vote);
 			const char *voteDisplayName = "random";
-			CHalfLifeMultiplay *mp = (CHalfLifeMultiplay *)g_pGameRules;
 
-			// Resolve vote context from both intermission phase voting and mid-game RTV windows.
-			const BOOL gameplayVoteOpen =
-				(g_pGameRules->m_iVoteUnderway == VOTE_GAMEPLAY_OPEN) ||
-				(g_iRTVGateState == RTV_GATE_STATE_VOTING && g_iRTVGateKind == RTV_GATE_KIND_GAMEMODES) ||
-				(mp && mp->m_fGameplayVoteTime > gpGlobals->time);
-
-			const BOOL mapVoteOpen =
-				(g_pGameRules->m_iVoteUnderway == VOTE_MAPS_OPEN) ||
-				(g_iRTVGateState == RTV_GATE_STATE_VOTING && g_iRTVGateKind == RTV_GATE_KIND_MAPS) ||
-				(mp && mp->m_fMapVoteTime > gpGlobals->time);
-
-			if (mapVoteOpen)
+			if (kind == SINGLE_VOTE_MAP)
 			{
-				voteDisplayName = (vote < 1 || vote > g_iServerMapCount) ? "random" : g_szServerMaps[vote-1];
+				voteDisplayName = (vote > g_iServerMapCount) ? "random" : g_szServerMaps[vote-1];
 			}
-			else if (gameplayVoteOpen)
+			else if (kind == SINGLE_VOTE_GAMEPLAY)
 			{
-				voteDisplayName = (vote < 1 || vote > TOTAL_GAME_MODES) ? "random" : gamePlayModes[vote-1];
+				// IDs 1..TOTAL_GAME_MODES+1 are real modes (gamePlayModes[0..TOTAL_GAME_MODES]).
+				voteDisplayName = (vote > TOTAL_GAME_MODES + 1) ? "random" : gamePlayModes[vote-1];
 			}
 			else
 			{
@@ -1309,13 +1361,9 @@ void Vote( CBasePlayer *pPlayer, int vote )
 				else if ( vote == MUTATOR_VOTE_CLEAR )
 					voteDisplayName = "CLEAR";
 				else
-					voteDisplayName = (vote < 1 || vote > MAX_MUTATORS) ? "random" : g_szMutators[vote-1];
+					voteDisplayName = (vote > MAX_MUTATORS) ? "random" : g_szMutators[vote-1];
 			}
 			ClientPrint(pPlayer->pev, HUD_PRINTTALK, "#CI_Vote_YouVotedForWaiting", voteDisplayName);
-		}
-		else
-		{
-			ALERT(at_aiconsole, "id[%d] please provide a vote tally e.g. \"vote 1\"\n", pPlayer->entindex());
 		}
 
 		pPlayer->m_fVoteCoolDown = gpGlobals->time + 0.5;

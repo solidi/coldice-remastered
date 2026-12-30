@@ -80,6 +80,7 @@ extern cvar_t   busterscount;
 extern cvar_t   slowbullets;
 extern cvar_t   breakabletime;
 extern cvar_t   voting;
+extern cvar_t   voteidleclose;
 extern cvar_t   rtvtime;
 extern cvar_t   rtvcooldown;
 extern cvar_t   botsvote;

@@ -159,6 +159,7 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 	m_bSkipIntermissionVoting = FALSE;
 	m_fLastVoteCastTime = 0;
 	m_fEarlyCloseNoticeEnd = 0;
+	m_fIdleCloseNoticeEnd = 0;
 	m_iBotVoteKind = BOT_VOTE_NONE;
 	m_fBotVoteDeadline = 0;
 	memset(m_fBotVoteNext, 0, sizeof(m_fBotVoteNext));
@@ -473,7 +474,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 		// Recomputed every frame, so schedule cuts (early close, skipped phases)
 		// live in m_flIntermissionVoteShift rather than in this value.
-		int timeLeft = m_bSkipIntermissionVoting ? 0 : (int)(voting.value * 5) + 15;
+		int timeLeft = m_bSkipIntermissionVoting ? 0 : (int)(voting.value * 5) + (VOTE_TRANSITION_TIME * 5);
 		m_flIntermissionEndTime = g_flIntermissionStartTime + mp_chattime.value + timeLeft - m_flIntermissionVoteShift;
 
 		if (voting.value >= 10 && !m_bSkipIntermissionVoting)
@@ -481,7 +482,7 @@ void CHalfLifeMultiplay :: Think ( void )
 			CheckIntermissionVoteEarlyClose( timeLeft );
 
 			if (m_iVoteUnderway == VOTE_GAMEPLAY_TRANSITION &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - 3)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - VOTE_TRANSITION_TIME)) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_GAMEPLAY_OPEN;
 				memset(m_iVoteCount, -1, sizeof(m_iVoteCount));
@@ -497,7 +498,7 @@ void CHalfLifeMultiplay :: Think ( void )
 			}
 			// Game mode vote ended
 			else if (m_iVoteUnderway == VOTE_GAMEPLAY_OPEN &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - voting.value - 3)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - voting.value - VOTE_TRANSITION_TIME)) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_GAMEOPTIONS_TRANSITION;
 
@@ -562,7 +563,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 					if (gameIndex == GAME_TEAMPLAY)
 					{
-						SERVER_COMMAND("mp_gamemode 0\n");
+						SERVER_COMMAND("mp_gamemode teamplay\n"); // by name: CWorld::SetGameMode reads "0" as GAME_FFA and resets mp_teamplay
 						SERVER_COMMAND("mp_teamplay 1\n");
 					}
 					else
@@ -575,7 +576,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Game-options vote STARTED
 			if (m_iVoteUnderway == VOTE_GAMEOPTIONS_TRANSITION &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - voting.value - 6)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - voting.value - (VOTE_TRANSITION_TIME * 2))) < gpGlobals->time))
 			{
 				EnsureGameOptionsList();
 
@@ -633,7 +634,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Game-options vote ended
 			if (m_iVoteUnderway == VOTE_GAMEOPTIONS_OPEN &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 2) - 6)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 2) - (VOTE_TRANSITION_TIME * 2))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_SERVEROPTIONS_TRANSITION;
 
@@ -648,7 +649,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Server-options vote STARTED
 			if (m_iVoteUnderway == VOTE_SERVEROPTIONS_TRANSITION &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 2) - 9)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 2) - (VOTE_TRANSITION_TIME * 3))) < gpGlobals->time))
 			{
 				EnsureServerOptionsList();
 				BuildActiveServerOptions();
@@ -698,7 +699,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Server-options vote ended
 			if (m_iVoteUnderway == VOTE_SERVEROPTIONS_OPEN &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 3) - 9)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 3) - (VOTE_TRANSITION_TIME * 3))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_MUTATORS_TRANSITION;
 
@@ -713,7 +714,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Mutator vote STARTED
 			if (m_iVoteUnderway == VOTE_MUTATORS_TRANSITION &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 3) - 12)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 3) - (VOTE_TRANSITION_TIME * 4))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_MUTATORS_OPEN;
 				memset(m_iVoteCount, -1, sizeof(m_iVoteCount));
@@ -734,7 +735,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Mutator vote ended
 			if (m_iVoteUnderway == VOTE_MUTATORS_OPEN &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 4) - 12)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 4) - (VOTE_TRANSITION_TIME * 4))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_MAPS_TRANSITION;
 
@@ -831,7 +832,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Map vote STARTED
 			if (m_iVoteUnderway == VOTE_MAPS_TRANSITION &&
-				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 4) - 15)) < gpGlobals->time))
+				((m_flIntermissionEndTime - mp_chattime.value - (timeLeft - (voting.value * 4) - (VOTE_TRANSITION_TIME * 5))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = VOTE_MAPS_OPEN;
 				memset(m_iVoteCount, -1, sizeof(m_iVoteCount));
@@ -855,7 +856,7 @@ void CHalfLifeMultiplay :: Think ( void )
 
 			// Map vote ended
 			if (m_iVoteUnderway == VOTE_MAPS_OPEN &&
-				(((m_flIntermissionEndTime - mp_chattime.value) - (timeLeft - (voting.value * 5) - 15)) < gpGlobals->time))
+				(((m_flIntermissionEndTime - mp_chattime.value) - (timeLeft - (voting.value * 5) - (VOTE_TRANSITION_TIME * 5))) < gpGlobals->time))
 			{
 				m_iVoteUnderway = 0;
 
@@ -1084,9 +1085,16 @@ void CHalfLifeMultiplay :: Think ( void )
 // vote counts as casting one. Applies to every RTV vote and every end-of-game
 // vote phase. Bots are ignored (they vote when a panel opens), and a vote with
 // no eligible humans runs its full length.
+//
+// Idle close: with VOTE_IDLE_CLOSE_MIN_VOTERS or more eligible humans, one
+// holdout does not hold the vote for everyone. Once all but one have a full
+// ballot, the vote closes mp_voteidleclose seconds after the last vote cast
+// (0 turns this off). A holdout who is still picking rows stamps
+// m_fLastVoteCastTime too, so an active voter is never cut off mid-ballot.
 // ---------------------------------------------------------------------------
 
 #define VOTE_EARLY_CLOSE_DELAY 2.0f
+#define VOTE_IDLE_CLOSE_MIN_VOTERS 3 // a 1v1 always waits for both players
 
 enum vote_ballot_e
 {
@@ -1108,9 +1116,12 @@ static BOOL BallotRowsVoted( const int *rowVotes, int rowCount )
 	return TRUE;
 }
 
-BOOL CHalfLifeMultiplay::AllEligibleVotersVoted( int ballot )
+// Returns the number of eligible human voters; *pVoted gets how many of them
+// have a full ballot in the open vote.
+int CHalfLifeMultiplay::CountEligibleVoters( int ballot, int *pVoted )
 {
 	int eligible = 0;
+	int votedCount = 0;
 
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
@@ -1136,30 +1147,60 @@ BOOL CHalfLifeMultiplay::AllEligibleVotersVoted( int ballot )
 			voted = BallotRowsVoted( m_iBotOptionsVotes[idx], m_iActiveBotOptionsCount );
 			break;
 		}
-		if ( !voted )
-			return FALSE;
+		if ( voted )
+			votedCount++;
 	}
 
-	return ( eligible > 0 ) ? TRUE : FALSE;
+	if ( pVoted )
+		*pVoted = votedCount;
+	return eligible;
 }
 
 // Returns when the open vote with this ballot and nominal end should close.
 float CHalfLifeMultiplay::VoteEarlyCloseTime( int ballot, float nominalEnd )
 {
 	// Bots vote a few seconds after the panel opens; wait for them too.
-	if ( !AllEligibleVotersVoted( ballot ) || BotVotesPending() )
+	if ( BotVotesPending() )
 		return nominalEnd;
 
-	float closeAt = m_fLastVoteCastTime + VOTE_EARLY_CLOSE_DELAY;
+	int voted = 0;
+	int eligible = CountEligibleVoters( ballot, &voted );
+	if ( eligible <= 0 )
+		return nominalEnd;
+
+	if ( voted >= eligible )
+	{
+		float closeAt = m_fLastVoteCastTime + VOTE_EARLY_CLOSE_DELAY;
+		if ( closeAt >= nominalEnd )
+			return nominalEnd;
+
+		// Announce once per vote window, and only when it saves real time.
+		if ( fabs( m_fEarlyCloseNoticeEnd - nominalEnd ) > 0.01f )
+		{
+			m_fEarlyCloseNoticeEnd = nominalEnd;
+			if ( nominalEnd - closeAt >= 1.0f )
+				UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_AllVotesAreIn" );
+		}
+
+		return closeAt;
+	}
+
+	// Idle close: everyone but one holdout has voted. Ballots are reset when
+	// the vote opens, so at least two votes landed in this window and
+	// m_fLastVoteCastTime belongs to it.
+	int idleDelay = (int)voteidleclose.value;
+	if ( idleDelay <= 0 || eligible < VOTE_IDLE_CLOSE_MIN_VOTERS || voted != eligible - 1 )
+		return nominalEnd;
+
+	float closeAt = m_fLastVoteCastTime + idleDelay;
 	if ( closeAt >= nominalEnd )
 		return nominalEnd;
 
-	// Announce once per vote window, and only when it saves real time.
-	if ( fabs( m_fEarlyCloseNoticeEnd - nominalEnd ) > 0.01f )
+	if ( fabs( m_fIdleCloseNoticeEnd - nominalEnd ) > 0.01f )
 	{
-		m_fEarlyCloseNoticeEnd = nominalEnd;
+		m_fIdleCloseNoticeEnd = nominalEnd;
 		if ( nominalEnd - closeAt >= 1.0f )
-			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_AllVotesAreIn" );
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Vote_IdleClose", UTIL_dtos1( idleDelay ) );
 	}
 
 	return closeAt;
@@ -1195,9 +1236,9 @@ CheckIntermissionVoteEarlyClose
 
 End-of-game phase k (1 gameplay, 2 game-options, 3 server-options, 4 mutator,
 5 map) ends at the same time the "vote ended" checks in Think() use:
-  m_flIntermissionEndTime - mp_chattime - (timeLeft - voting*k - 3*k)
+  m_flIntermissionEndTime - mp_chattime - (timeLeft - voting*k - gap*k)
 Closing early cuts the remaining time from the whole schedule, so the current
-phase ends this frame and the 3s transitions, later phases and the post-vote
+phase ends this frame and the VOTE_TRANSITION_TIME gaps, later phases and the post-vote
 chat time keep their lengths.
 ==============
 */
@@ -1214,7 +1255,7 @@ void CHalfLifeMultiplay::CheckIntermissionVoteEarlyClose( int timeLeft )
 	default: return;
 	}
 
-	float phaseEnd = m_flIntermissionEndTime - mp_chattime.value - ( timeLeft - ( voting.value * phase ) - ( 3 * phase ) );
+	float phaseEnd = m_flIntermissionEndTime - mp_chattime.value - ( timeLeft - ( voting.value * phase ) - ( VOTE_TRANSITION_TIME * phase ) );
 	if ( phaseEnd <= gpGlobals->time )
 		return;
 
@@ -1679,7 +1720,7 @@ void CHalfLifeMultiplay::CheckGameplayRTV( BOOL forceClose )
 
 		if (gameIndex == GAME_TEAMPLAY)
 		{
-			SERVER_COMMAND("mp_gamemode 0\n");
+			SERVER_COMMAND("mp_gamemode teamplay\n"); // by name: CWorld::SetGameMode reads "0" as GAME_FFA and resets mp_teamplay
 			SERVER_COMMAND("mp_teamplay 1\n");
 		}
 		else
@@ -2863,7 +2904,7 @@ void CHalfLifeMultiplay :: PlayerSpawn( CBasePlayer *pPlayer )
 			m_iVoteUnderway == VOTE_SERVEROPTIONS_OPEN || m_iVoteUnderway == VOTE_MUTATORS_OPEN ||
 			m_iVoteUnderway == VOTE_MAPS_OPEN)
 		{
-			int timeLeft = (int)(voting.value * 5) + 15;
+			int timeLeft = (int)(voting.value * 5) + (VOTE_TRANSITION_TIME * 5);
 			float voteEndTime;
 			int msgId = 0;
 
@@ -2871,33 +2912,33 @@ void CHalfLifeMultiplay :: PlayerSpawn( CBasePlayer *pPlayer )
 			{
 				// Gameplay vote active
 				voteEndTime = m_flIntermissionEndTime - mp_chattime.value
-				              - (timeLeft - (int)voting.value - 3);
+				              - (timeLeft - (int)voting.value - VOTE_TRANSITION_TIME);
 				msgId = gmsgVoteGameplay;
 			}
 			else if (m_iVoteUnderway == VOTE_GAMEOPTIONS_OPEN)
 			{
 				// Game-options vote active
 				voteEndTime = m_flIntermissionEndTime - mp_chattime.value
-				              - (timeLeft - (int)(voting.value * 2) - 6);
+				              - (timeLeft - (int)(voting.value * 2) - (VOTE_TRANSITION_TIME * 2));
 			}
 			else if (m_iVoteUnderway == VOTE_SERVEROPTIONS_OPEN)
 			{
 				// Server-options vote active
 				voteEndTime = m_flIntermissionEndTime - mp_chattime.value
-				              - (timeLeft - (int)(voting.value * 3) - 9);
+				              - (timeLeft - (int)(voting.value * 3) - (VOTE_TRANSITION_TIME * 3));
 			}
 			else if (m_iVoteUnderway == VOTE_MUTATORS_OPEN)
 			{
 				// Mutator vote active
 				voteEndTime = m_flIntermissionEndTime - mp_chattime.value
-				              - (timeLeft - (int)(voting.value * 4) - 12);
+				              - (timeLeft - (int)(voting.value * 4) - (VOTE_TRANSITION_TIME * 4));
 				msgId = gmsgVoteMutator;
 			}
 			else // m_iVoteUnderway == VOTE_MAPS_OPEN
 			{
 				// Map vote active
 				voteEndTime = (m_flIntermissionEndTime - mp_chattime.value)
-				              - (timeLeft - (int)(voting.value * 5) - 15);
+				              - (timeLeft - (int)(voting.value * 5) - (VOTE_TRANSITION_TIME * 5));
 				msgId = gmsgVoteMap;
 			}
 
@@ -4106,10 +4147,11 @@ void CHalfLifeMultiplay :: GoToIntermission( void )
 	g_flIntermissionStartTime = gpGlobals->time;
 	m_flIntermissionVoteShift = 0;
 	m_fEarlyCloseNoticeEnd = 0;
+	m_fIdleCloseNoticeEnd = 0;
 
 	if (voting.value >= 10 && !m_bSkipIntermissionVoting)
 	{
-		m_flIntermissionEndTime += (voting.value * 5) + 15;
+		m_flIntermissionEndTime += (voting.value * 5) + (VOTE_TRANSITION_TIME * 5);
 		m_iVoteUnderway = VOTE_GAMEPLAY_TRANSITION;
 	}
 	else
