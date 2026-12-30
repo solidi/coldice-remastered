@@ -39,6 +39,7 @@ extern int gmsgShowTimer;
 extern int gmsgSpecialEntity;
 
 extern DLL_GLOBAL BOOL g_fGameOver;
+extern void respawn( entvars_t *pev, BOOL fCopyCorpse );
 
 const char *CHalfLifeLoot::s_TeamNames[4] = { "iceman", "santa", "gina", "frost" };
 
@@ -407,6 +408,9 @@ CHalfLifeLoot::CHalfLifeLoot()
 	memset( m_vecTeamSpawnOrigin,0, sizeof(m_vecTeamSpawnOrigin) );
 	memset( m_vecUsedSpots,      0, sizeof(m_vecUsedSpots) );
 	memset( m_flWeaponHintTime,  0, sizeof(m_flWeaponHintTime) );
+	memset( m_flRespawnAt,       0, sizeof(m_flRespawnAt) );
+	memset( m_iTeamTickets,      0, sizeof(m_iTeamTickets) );
+	m_bTicketsAnnounced = FALSE;
 
 	UTIL_PrecacheOther("loot_entity");
 	UTIL_PrecacheOther("loot_crate");
@@ -414,49 +418,232 @@ CHalfLifeLoot::CHalfLifeLoot()
 }
 
 // ============================================================
+// In-round respawn tuning
+//   Loot is the objective; elimination is only a late fallback.
+// ============================================================
+static const float LOOT_RESPAWN_DELAY       = 5.0f;  // seconds dead before respawning
+static const int   LOOT_TICKETS_PER_PLAYER  = 2;     // team reinforcements per member once loot surfaces
+
+// Round pacing
+static const float LOOT_EXPOSE_FRACTION      = 0.5f;   // shatter crates once this share of the round has passed
+static const float LOOT_EXPOSE_NO_LIMIT_TIME = 300.0f; // expose time when mp_roundtimelimit is 0
+static const int   LOOT_CRATES_PER_PLAYER    = 2;
+static const int   LOOT_MAX_CRATES           = 16;
+
+// TRUE while the loot is still hidden in a crate: nobody has found it,
+// so dying costs nothing beyond the respawn delay.
+BOOL CHalfLifeLoot::IsLootSearchPhase( void )
+{
+	return !m_bLootExposed &&
+	       (CBaseEntity *)m_hLootEntity == NULL &&
+	       (CBaseEntity *)m_hLootHolder == NULL;
+}
+
+// TRUE when this dead player has been granted a respawn that hasn't happened yet.
+BOOL CHalfLifeLoot::LootRespawnPending( CBasePlayer *pPlayer )
+{
+	if ( !pPlayer || pPlayer->IsAlive() ) return FALSE;
+	int idx = pPlayer->entindex();
+	if ( idx < 1 || idx > 32 ) return FALSE;
+	return m_flRespawnAt[idx] > 0;
+}
+
+// ============================================================
+// Reachability helpers for FindSafeFloorPosition
+//
+//   A point trace (hull 0) ignores CLIP brushes, so dropping a
+//   random XY from the sky can land behind an invisible player
+//   clip (fences, map borders).  Every candidate is instead
+//   derived from a spot a player can already stand on (anchor)
+//   and moved only with human_hull traces, which collide with
+//   CLIP brushes, func_wall and every other player-blocking solid.
+// ============================================================
+
+// Fall height a player survives without damage (PLAYER_MAX_SAFE_FALL_SPEED
+// 580 u/s at sv_gravity 800 is ~210 u).  Larger drops are rejected so a
+// candidate is never somewhere only reachable by dying on the way down.
+static const float LOOT_WALK_MAX_DROP  = 200.0f;
+static const float LOOT_WALK_STEP_LIFT = 18.0f;  // climbs one stair step per hop
+static const int   LOOT_MAX_ANCHORS    = 128;
+
+// Set by SpawnLootEntities so a new round never reuses a previous round's
+// (or previous map's) anchor cache.
+static BOOL s_bLootAnchorsDirty = TRUE;
+
+// Settle a hull-centre position onto the floor below it.  Returns FALSE when
+// there is no floor within maxDrop or the hull starts in solid.
+static BOOL LootDropHullToFloor( Vector &pos, float maxDrop )
+{
+	TraceResult tr;
+	UTIL_TraceHull( pos, pos - Vector(0, 0, maxDrop), ignore_monsters,
+	                human_hull, ENT(0), &tr );
+	if ( tr.fStartSolid || tr.fAllSolid ) return FALSE;
+	if ( tr.flFraction >= 1.0f )          return FALSE;  // chasm / void
+	if ( tr.vecPlaneNormal.z < 0.7f )     return FALSE;  // too steep to stand on
+	pos = tr.vecEndPos;
+	return TRUE;
+}
+
+// Convert an entity origin (spawn point at hull centre, item at floor level)
+// into a standing hull-centre position.  Tries a few lifts so both cases work.
+static BOOL LootAnchorFromOrigin( const Vector &origin, Vector &out )
+{
+	static const float lifts[] = { 0.0f, 18.0f, 37.0f, 48.0f };
+	for ( int i = 0; i < (int)ARRAYSIZE(lifts); i++ )
+	{
+		Vector p = origin + Vector(0, 0, lifts[i]);
+		TraceResult tr;
+		UTIL_TraceHull( p, p, ignore_monsters, human_hull, ENT(0), &tr );
+		if ( tr.fStartSolid ) continue;
+		if ( !LootDropHullToFloor( p, 128.0f ) ) continue;
+		out = p;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// TRUE when pos lies inside a volume a crate or goal must never occupy.
+static BOOL LootInHazardVolume( const Vector &pos )
+{
+	static const char *hazards[] = { "trigger_hurt", "trigger_teleport" };
+	for ( int h = 0; h < (int)ARRAYSIZE(hazards); h++ )
+	{
+		CBaseEntity *pEnt = NULL;
+		while ( (pEnt = UTIL_FindEntityByClassname( pEnt, hazards[h] )) != NULL )
+		{
+			const Vector &mn = pEnt->pev->absmin;
+			const Vector &mx = pEnt->pev->absmax;
+			if ( pos.x > mn.x - 32 && pos.x < mx.x + 32 &&
+			     pos.y > mn.y - 32 && pos.y < mx.y + 32 &&
+			     pos.z > mn.z - 72 && pos.z < mx.z + 36 )
+				return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// Gather standing positions known to be reachable: deathmatch spawns,
+// living players, and map-placed weapons / ammo / items (not owned).
+static int LootGatherAnchors( Vector *anchors, int maxAnchors )
+{
+	int n = 0;
+
+	CBaseEntity *pSpot = NULL;
+	while ( n < maxAnchors &&
+	        (pSpot = UTIL_FindEntityByClassname( pSpot, "info_player_deathmatch" )) != NULL )
+		if ( LootAnchorFromOrigin( pSpot->pev->origin, anchors[n] ) ) n++;
+
+	for ( int i = 1; i <= gpGlobals->maxClients && n < maxAnchors; i++ )
+	{
+		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
+		if ( !plr || !plr->IsAlive() || plr->IsSpectator() ) continue;
+		if ( !FBitSet( plr->pev->flags, FL_ONGROUND ) ) continue;
+		if ( LootAnchorFromOrigin( plr->pev->origin, anchors[n] ) ) n++;
+	}
+
+	static const char *prefixes[] = { "weapon_", "ammo_", "item_" };
+	for ( int e = 1; e < gpGlobals->maxEntities && n < maxAnchors; e++ )
+	{
+		edict_t *pEdict = INDEXENT( e );
+		if ( !pEdict || pEdict->free || pEdict->v.owner ) continue;
+		if ( pEdict->v.effects & EF_NODRAW ) continue;
+		const char *cls = STRING( pEdict->v.classname );
+		if ( !cls ) continue;
+		BOOL match = FALSE;
+		for ( int p = 0; p < (int)ARRAYSIZE(prefixes) && !match; p++ )
+			if ( !strncmp( cls, prefixes[p], strlen(prefixes[p]) ) ) match = TRUE;
+		if ( !match ) continue;
+		if ( LootAnchorFromOrigin( pEdict->v.origin, anchors[n] ) ) n++;
+	}
+
+	return n;
+}
+
+// ============================================================
 // FindSafeFloorPosition
-//   Random XY within world bounds, trace down to floor,
-//   hull-check for clearance, enforce min distance from avoid.
+//   Pick a reachable anchor, then walk 1-3 random hops with
+//   human_hull traces (each hop lifts one step, moves
+//   horizontally, and drops back to the floor).  Because every
+//   segment is a player-hull sweep, the result is connected to
+//   the anchor by a path a player can walk, never behind CLIP.
+//   Returns floor + 48 (same contract as before: the crate
+//   tosses down onto the floor, the goal hovers above it).
 // ============================================================
 BOOL CHalfLifeLoot::FindSafeFloorPosition( Vector &out, float minDistFromAvoid,
                                             Vector avoid, int maxAttempts )
 {
-	edict_t *worldEdict = ENT(0);
-	Vector worldMin = VARS(worldEdict)->absmin;
-	Vector worldMax = VARS(worldEdict)->absmax;
-
-	// Sanity-check world bounds
-	if ( (worldMax - worldMin).Length() < 256 )
+	// SpawnLootEntities calls this ~100+ times in one frame; gather once per frame.
+	static Vector anchors[LOOT_MAX_ANCHORS];
+	static int    nAnchors       = 0;
+	static float  flAnchorsTime  = -1.0f;
+	if ( s_bLootAnchorsDirty || flAnchorsTime != gpGlobals->time || nAnchors == 0 )
 	{
-		worldMin = Vector(-4096, -4096, -4096);
-		worldMax = Vector( 4096,  4096,  4096);
+		nAnchors      = LootGatherAnchors( anchors, LOOT_MAX_ANCHORS );
+		flAnchorsTime = gpGlobals->time;
+		s_bLootAnchorsDirty = FALSE;
+	}
+	if ( nAnchors == 0 )
+	{
+		ALERT( at_console, "[Loot] No reachable anchors found for crate/goal placement\n" );
+		return FALSE;
 	}
 
 	for ( int attempt = 0; attempt < maxAttempts; attempt++ )
 	{
-		float x = worldMin.x + RANDOM_FLOAT(0, 1) * (worldMax.x - worldMin.x);
-		float y = worldMin.y + RANDOM_FLOAT(0, 1) * (worldMax.y - worldMin.y);
+		Vector pos = anchors[ RANDOM_LONG(0, nAnchors - 1) ];
+		BOOL ok = TRUE;
 
-		// Trace downward from near ceiling
-		Vector start( x, y, worldMax.z - 32 );
-		Vector end  ( x, y, worldMin.z + 32 );
+		int hops = RANDOM_LONG( 1, 3 );
+		for ( int h = 0; h < hops && ok; h++ )
+		{
+			// Lift one stair step so the sweep can climb stairs and kerbs
+			TraceResult tr;
+			UTIL_TraceHull( pos, pos + Vector(0, 0, LOOT_WALK_STEP_LIFT), ignore_monsters,
+			                human_hull, ENT(0), &tr );
+			if ( tr.fStartSolid ) { ok = FALSE; break; }
+			Vector start = tr.vecEndPos;
 
-		TraceResult tr;
-		UTIL_TraceLine( start, end, ignore_monsters, ENT(0), &tr );
+			// Horizontal sweep in a random direction
+			float yaw  = RANDOM_FLOAT( 0, 2.0f * M_PI );
+			Vector dir( cos(yaw), sin(yaw), 0 );
+			float dist = RANDOM_FLOAT( 128.0f, 768.0f );
+			UTIL_TraceHull( start, start + dir * dist, ignore_monsters,
+			                human_hull, ENT(0), &tr );
+			if ( tr.fStartSolid || tr.fAllSolid ) { ok = FALSE; break; }
 
-		if ( tr.flFraction >= 1.0f ) continue;  // no floor
-		if ( tr.fAllSolid )          continue;
+			Vector end = tr.vecEndPos;
+			if ( tr.flFraction < 1.0f )
+			{
+				// Back off the wall we hit so the crate isn't flush against it
+				float moved = dist * tr.flFraction;
+				float back  = ( moved > 24.0f ) ? 24.0f : moved;
+				end = end - dir * back;
+			}
 
-		Vector testPos = tr.vecEndPos + Vector(0, 0, 48);
+			// Drop to the floor; a fall too long to survive is not a path
+			if ( !LootDropHullToFloor( end, LOOT_WALK_STEP_LIFT + LOOT_WALK_MAX_DROP ) )
+				{ ok = FALSE; break; }
+			pos = end;
+		}
+		if ( !ok ) continue;
 
-		// Check minimum separation
+		// pos is a standing hull centre: floor = pos.z - 36
+		Vector floorPos = pos - Vector(0, 0, 36);
+		Vector testPos  = floorPos + Vector(0, 0, 48);
+
 		if ( minDistFromAvoid > 0 && (testPos - avoid).Length() < minDistFromAvoid )
 			continue;
 
-		// Check that a player hull fits here
-		TraceResult hullTr;
-		UTIL_TraceHull( testPos, testPos, dont_ignore_monsters, human_hull, ENT(0), &hullTr );
-		if ( hullTr.fStartSolid ) continue;
+		// No water, slime, lava or sky at the spot
+		if ( UTIL_PointContents( pos ) != CONTENTS_EMPTY ) continue;
+		if ( LootInHazardVolume( pos ) ) continue;
+
+		// The 64x64x64 crate must fit: large_hull (64 wide, 72 tall) centred
+		// 36 above the floor covers the crate footprint.
+		TraceResult fitTr;
+		UTIL_TraceHull( floorPos + Vector(0, 0, 37), floorPos + Vector(0, 0, 37),
+		                ignore_monsters, large_hull, ENT(0), &fitTr );
+		if ( fitTr.fStartSolid ) continue;
 
 		out = testPos;
 		return TRUE;
@@ -466,8 +653,9 @@ BOOL CHalfLifeLoot::FindSafeFloorPosition( Vector &out, float minDistFromAvoid,
 
 // ============================================================
 // ExposeLoot
-//   Triggered when 5 minutes pass with the loot still hidden
-//   in a crate, or when 60 seconds remain on the round timer.
+//   Triggered when LOOT_EXPOSE_FRACTION of the round passes with
+//   the loot still hidden in a crate (5 minutes without a round
+//   time limit), or when the loot crate falls out of the map.
 //   Shatters all remaining crates and drops the loot at a
 //   random info_player_deathmatch spawn point.
 // ============================================================
@@ -621,19 +809,25 @@ void CHalfLifeLoot::SpawnLootAtPosition( Vector origin )
 
 // ============================================================
 // SpawnLootEntities
-//   3 × playercount crates, one marked with loot.
-//   Goal placed > 512 units from loot crate.
+//   LOOT_CRATES_PER_PLAYER × playercount crates (3..LOOT_MAX_CRATES),
+//   one marked with loot.  Goal placed > 512 units from loot crate.
 // ============================================================
 void CHalfLifeLoot::SpawnLootEntities( void )
 {
-	int count = m_iPlayersInGame * 3;
-	if ( count < 3  ) count = 3;
-	if ( count > 32 ) count = 32;
+	s_bLootAnchorsDirty = TRUE;  // re-gather reachable anchors for this round
 
-	int lootCrateIndex = RANDOM_LONG(0, count - 1);
+	int count = m_iPlayersInGame * LOOT_CRATES_PER_PLAYER;
+	if ( count < 3 ) count = 3;
+	if ( count > LOOT_MAX_CRATES ) count = LOOT_MAX_CRATES;
+
+	// The loot goes into a crate chosen AFTER placement, from the crates that
+	// were actually created.  Choosing a planned index up front left every
+	// crate empty whenever that iteration found no position and was skipped.
 	Vector lootCrateOrigin = g_vecZero;
+	CLootCrate *createdCrates[LOOT_MAX_CRATES];
+	int         createdCount = 0;
 
-	ALERT(at_console, "[Loot] Spawning %d crates (loot at index %d)\n", count, lootCrateIndex);
+	ALERT(at_console, "[Loot] Spawning %d crates\n", count);
 
 	// Fallback weapon-entity classnames tried when floor trace fails.
 	// These are shuffled per-crate so no single entity becomes the magnet.
@@ -735,15 +929,19 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 
 			m_iTotalCrates++;
 			m_iCratesLeft++;
-			CLootCrate *pCrate = (CLootCrate *)pEnt;
-			if ( i == lootCrateIndex )
-			{
-				pCrate->m_bHasLoot  = TRUE;
-				lootCrateOrigin     = spawnPos;
-				ALERT(at_console, "[Loot] Loot crate at (%.0f, %.0f, %.0f)\n",
-				      spawnPos.x, spawnPos.y, spawnPos.z);
-			}
+			if ( createdCount < LOOT_MAX_CRATES )
+				createdCrates[createdCount++] = (CLootCrate *)pEnt;
 		}
+	}
+
+	BOOL bNoCrates = ( createdCount == 0 );
+	if ( !bNoCrates )
+	{
+		CLootCrate *pLootCrate = createdCrates[ RANDOM_LONG(0, createdCount - 1) ];
+		pLootCrate->m_bHasLoot = TRUE;
+		lootCrateOrigin        = pLootCrate->pev->origin;
+		ALERT(at_console, "[Loot] Loot crate at (%.0f, %.0f, %.0f) (%d of %d crates placed)\n",
+		      lootCrateOrigin.x, lootCrateOrigin.y, lootCrateOrigin.z, createdCount, count);
 	}
 
 	// Spawn goal; try to keep it > 512 units from the loot crate
@@ -774,6 +972,15 @@ void CHalfLifeLoot::SpawnLootEntities( void )
 		m_hGoalEntity = pGoal;
 		SendGoalSpecialEntity();
 		ALERT(at_console, "[Loot] Goal at (%.0f, %.0f, %.0f)\n", goalPos.x, goalPos.y, goalPos.z);
+	}
+
+	if ( bNoCrates )
+	{
+		// Nowhere to put a crate: skip the search phase and drop the loot at
+		// a spawn point now, instead of idling until the 50% expose.
+		ALERT( at_console, "[Loot] No crate could be placed; exposing the loot immediately\n" );
+		ExposeLoot();
+		return;
 	}
 
 	UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_CratesDropped" );
@@ -837,6 +1044,9 @@ void CHalfLifeLoot::StartRound( int clients )
 	m_iTotalCrates         = 0;
 	m_iCratesLeft          = 0;
 	memset( m_vecUsedSpots, 0, sizeof(m_vecUsedSpots) );
+	memset( m_flRespawnAt,  0, sizeof(m_flRespawnAt) );
+	memset( m_iTeamTickets, 0, sizeof(m_iTeamTickets) );
+	m_bTicketsAnnounced    = FALSE;
 
 	// Fisher-Yates shuffle of available player slots
 	for ( int i = clients - 1; i > 0; i-- )
@@ -881,6 +1091,8 @@ void CHalfLifeLoot::StartRound( int clients )
 	for ( int t = 0; t < 4; t++ )
 	{
 		if ( m_iTeamPlayerCount[t] == 0 ) continue;
+
+		m_iTeamTickets[t] = m_iTeamPlayerCount[t] * LOOT_TICKETS_PER_PLAYER;
 
 		CBaseEntity *pSpot = NULL;
 		while ( (pSpot = UTIL_FindEntityByClassname(pSpot, "info_player_deathmatch")) != NULL )
@@ -1196,12 +1408,13 @@ void CHalfLifeLoot::OnGoalReached( CBasePlayer *pPlayer )
 		WRITE_SHORT( GetTeamIndex(pPlayer->m_szTeamName) + 1 );
 	MESSAGE_END();
 
-	// Award 1 point to each alive teammate
+	// Award 1 point to each teammate still in the round (alive, or dead and
+	// waiting on a granted respawn: they fought for the delivery too)
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( plr && plr->IsPlayer() && plr != pPlayer &&
-		     plr->IsAlive() && plr->m_iLootTeam == teamIdx )
+		if ( plr && plr->IsPlayer() && plr != pPlayer && plr->IsInArena &&
+		     (plr->IsAlive() || LootRespawnPending( plr )) && plr->m_iLootTeam == teamIdx )
 		{
 			plr->m_iRoundWins++;
 			plr->Celebrate();
@@ -1314,15 +1527,18 @@ void CHalfLifeLoot::EndRound( int winningTeam )
 		{
 			winningTeam = bestTeam;
 
-			// Award 1 survival point to alive members of winning team
+			// Award 1 survival point to winning-team members still in the
+			// round (alive, or dead and waiting on a granted respawn)
 			for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 			{
 				CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 				if ( plr && plr->IsPlayer() && plr->IsInArena &&
-				     plr->IsAlive() && plr->m_iLootTeam == winningTeam )
+				     (plr->IsAlive() || LootRespawnPending( plr )) &&
+				     plr->m_iLootTeam == winningTeam )
 				{
 					plr->m_iRoundWins++;
-					plr->Celebrate();
+					if ( plr->IsAlive() )
+						plr->Celebrate();
 					MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 						WRITE_BYTE ( ENTINDEX(plr->edict()) );
 						WRITE_SHORT( plr->pev->frags );
@@ -1668,6 +1884,17 @@ void CHalfLifeLoot::Think( void )
 			CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 			if ( !plr || !plr->IsPlayer() || plr->HasDisconnected ) continue;
 
+			// A dead player waiting on a granted respawn still counts for their
+			// team, so a team is never "eliminated" while reinforcements land.
+			BOOL pending = plr->IsInArena && LootRespawnPending( plr );
+
+			// Defensive: a pending player must never be moved to spectator
+			// (that clears IsInArena and loses the respawn).  PlayerKilled
+			// zeroes the timer on grant and FPlayerCanRespawn's pending branch
+			// never sets it, but drop any stray timer before the check below.
+			if ( pending )
+				plr->m_flForceToObserverTime = 0;
+
 			if ( plr->m_flForceToObserverTime &&
 			     plr->m_flForceToObserverTime < gpGlobals->time )
 			{
@@ -1675,7 +1902,22 @@ void CHalfLifeLoot::Think( void )
 				plr->m_flForceToObserverTime = 0;
 			}
 
-			if ( plr->IsInArena && plr->IsAlive() )
+			// DEAD_RESPAWNABLE is only set once FPlayerCanRespawn returned TRUE,
+			// i.e. the delay has run out; respawn on this tick.
+			if ( pending && m_flCelebrationEndTime == 0 &&
+			     gpGlobals->time >= m_flRespawnAt[i] &&
+			     plr->pev->deadflag == DEAD_RESPAWNABLE )
+			{
+				// Don't wait for a button press (bots, idle humans).  Same call
+				// PlayerDeathThink makes; runs from Think, never inside damage.
+				respawn( plr->pev, !(plr->m_afPhysicsFlags & PFLAG_OBSERVER) );
+				// Match PlayerDeathThink: Spawn() doesn't clear the death think
+				// that Killed() scheduled.
+				plr->pev->nextthink = -1;
+				pending = FALSE;  // PlayerSpawn cleared the slot; IsAlive() is TRUE now
+			}
+
+			if ( plr->IsInArena && (plr->IsAlive() || pending) )
 			{
 				totalAlive++;
 				if ( plr->m_iLootTeam >= 0 && plr->m_iLootTeam < 4 )
@@ -1687,15 +1929,26 @@ void CHalfLifeLoot::Think( void )
 			}
 		}
 
-		// Expose loot after 5 minutes with no one finding it, or with 60s left on the clock
-		if ( !m_bLootExposed && (CBaseEntity *)m_hLootHolder == NULL )
+		// One-shot notice the first time the loot leaves its crate: from now on
+		// each respawn spends one of the team's reinforcements.
+		if ( !m_bTicketsAnnounced && !IsLootSearchPhase() )
 		{
-			BOOL timeout5min = ( (CBaseEntity *)m_hLootEntity == NULL &&
-			                     m_flRoundStartTime > 0 &&
-			                     gpGlobals->time - m_flRoundStartTime >= 300.0f );
-			BOOL last60sec   = ( m_flRoundTimeLimit > 0 &&
-			                     (m_flRoundTimeLimit - gpGlobals->time) <= 60.0f );
-			if ( timeout5min || last60sec )
+			m_bTicketsAnnounced = TRUE;
+			UTIL_ClientPrintAll( HUD_PRINTTALK, "#CI_Loot_ReinforcementsActive",
+			                     UTIL_dtos1( LOOT_TICKETS_PER_PLAYER ) );
+		}
+
+		// Expose the loot once LOOT_EXPOSE_FRACTION of the round has passed with it
+		// still hidden in a crate.  Scales with mp_roundtimelimit (3 min -> 1:30,
+		// 5 min -> 2:30).  Without a round time limit, fall back to 5 minutes.
+		if ( !m_bLootExposed && (CBaseEntity *)m_hLootHolder == NULL &&
+		     (CBaseEntity *)m_hLootEntity == NULL && m_flRoundStartTime > 0 )
+		{
+			float elapsed  = gpGlobals->time - m_flRoundStartTime;
+			float roundLen = ( m_flRoundTimeLimit > 0 ) ? ( m_flRoundTimeLimit - m_flRoundStartTime ) : 0.0f;
+			BOOL  expose   = ( roundLen > 0 ) ? ( elapsed >= roundLen * LOOT_EXPOSE_FRACTION )
+			                                  : ( elapsed >= LOOT_EXPOSE_NO_LIMIT_TIME );
+			if ( expose )
 				ExposeLoot();
 		}
 
@@ -1745,16 +1998,20 @@ void CHalfLifeLoot::Think( void )
 			{
 				m_flLastObjUpdate = gpGlobals->time + 5.0f;
 
-				// Award 1 point to each surviving member of the winning team
-				// and trigger their celebrate animation.
+				// Award 1 point to each member of the winning team still in the
+				// round: alive, or dead and waiting on a granted respawn (the
+				// team can win while its last member is mid-respawn, since
+				// pending players count in teamAlive above).
 				for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 				{
 					CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 					if ( !plr || !plr->IsPlayer() || !plr->IsInArena ) continue;
-					if ( !plr->IsAlive() || plr->m_iLootTeam != lastTeamIdx ) continue;
+					if ( plr->m_iLootTeam != lastTeamIdx ) continue;
+					if ( !plr->IsAlive() && !LootRespawnPending( plr ) ) continue;
 
 					plr->m_iRoundWins++;
-					plr->Celebrate();
+					if ( plr->IsAlive() )
+						plr->Celebrate();
 					MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 						WRITE_BYTE ( ENTINDEX(plr->edict()) );
 						WRITE_SHORT( plr->pev->frags );
@@ -2112,9 +2369,37 @@ void CHalfLifeLoot::PlayerSpawn( CBasePlayer *pPlayer )
 		return;
 	}
 
+	// Any granted respawn has now happened
+	BOOL bRespawn = FALSE;
+	{
+		int idx = pPlayer->entindex();
+		if ( idx >= 1 && idx <= 32 )
+		{
+			bRespawn = ( m_flRespawnAt[idx] > 0 );
+			m_flRespawnAt[idx] = 0;
+		}
+	}
+
 	// Give only fists at spawn
 	pPlayer->RemoveAllItems( FALSE );
 	pPlayer->GiveNamedItem("weapon_fists");
+
+	// Mid-round respawn: restore the team-index radar signal (DropCharm zeroes it)
+	// and the loot status icon if a teammate is carrying.
+	if ( bRespawn && pPlayer->m_iLootTeam >= 0 && pPlayer->m_iLootTeam < 4 )
+	{
+		pPlayer->pev->fuser4 = pPlayer->m_iLootTeam;
+
+		CBasePlayer *pHolder = (CBasePlayer *)(CBaseEntity *)m_hLootHolder;
+		if ( pHolder && pHolder->m_iLootTeam == pPlayer->m_iLootTeam &&
+		     !FBitSet( pPlayer->pev->flags, FL_FAKECLIENT ) )
+		{
+			MESSAGE_BEGIN( MSG_ONE, gmsgStatusIcon, NULL, pPlayer->edict() );
+				WRITE_BYTE( 1 );
+				WRITE_STRING( "cam_loot" );
+			MESSAGE_END();
+		}
+	}
 
 	// Position team members together around their chosen spawn point
 	if ( pPlayer->m_iLootTeam >= 0 && pPlayer->m_iLootTeam < 4 )
@@ -2146,8 +2431,9 @@ void CHalfLifeLoot::PlayerSpawn( CBasePlayer *pPlayer )
 		WRITE_SHORT( GetTeamIndex(pPlayer->m_szTeamName) + 1 );
 	MESSAGE_END();
 
-	// Schedule the Loot game-mode banner (0.5 s after spawn)
-	pPlayer->m_iShowGameModeMessage = (int)(gpGlobals->time + 0.5f);
+	// Schedule the Loot game-mode banner (0.5 s after spawn); not on mid-round respawns
+	if ( !bRespawn )
+		pPlayer->m_iShowGameModeMessage = (int)(gpGlobals->time + 0.5f);
 }
 
 // ============================================================
@@ -2218,6 +2504,38 @@ void CHalfLifeLoot::PlayerKilled( CBasePlayer *pVictim,
 		DropCharm( pVictim, dropPos );
 	}
 
+	// Decide whether this death is a respawn or an elimination.  Evaluated
+	// after DropCharm, so a carrier's death already counts as "loot in play".
+	int idx  = pVictim->entindex();
+	int team = pVictim->m_iLootTeam;
+	if ( g_GameInProgress && pVictim->IsInArena && m_flCelebrationEndTime == 0 &&
+	     idx >= 1 && idx <= 32 && team >= 0 && team < 4 )
+	{
+		BOOL searching = IsLootSearchPhase();
+		if ( searching || m_iTeamTickets[team] > 0 )
+		{
+			if ( !searching )
+				m_iTeamTickets[team]--;
+
+			m_flRespawnAt[idx] = gpGlobals->time + LOOT_RESPAWN_DELAY;
+			pVictim->m_flForceToObserverTime = 0;
+
+			if ( searching )
+				ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_RespawnSearch",
+				             UTIL_dtos1( (int)LOOT_RESPAWN_DELAY ) );
+			else
+				ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_RespawnTickets",
+				             UTIL_dtos1( (int)LOOT_RESPAWN_DELAY ),
+				             UTIL_dtos2( m_iTeamTickets[team] ) );
+			return;
+		}
+
+		ClientPrint( pVictim->pev, HUD_PRINTCENTER, "#CI_Loot_NoReinforcements" );
+	}
+
+	if ( idx >= 1 && idx <= 32 )
+		m_flRespawnAt[idx] = 0;
+
 	if ( !pVictim->m_flForceToObserverTime )
 		pVictim->m_flForceToObserverTime = gpGlobals->time + 3.0f;
 }
@@ -2234,6 +2552,10 @@ void CHalfLifeLoot::ClientDisconnected( edict_t *pClient )
 		CBasePlayer *pPlayer = (CBasePlayer *)CBaseEntity::Instance( pClient );
 		if ( pPlayer && pPlayer->m_bHoldingLoot )
 			DropCharm( pPlayer, pPlayer->pev->origin );
+
+		int idx = ENTINDEX( pClient );
+		if ( idx >= 1 && idx <= 32 )
+			m_flRespawnAt[idx] = 0;
 	}
 }
 
@@ -2256,10 +2578,19 @@ void CHalfLifeLoot::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuffe
 }
 
 // ============================================================
-// FPlayerCanRespawn  (no respawning in Loot rounds)
+// FPlayerCanRespawn
+//   Only players granted a respawn by PlayerKilled come back, once
+//   their delay has run out; everyone else is eliminated to spectator.
 // ============================================================
 BOOL CHalfLifeLoot::FPlayerCanRespawn( CBasePlayer *pPlayer )
 {
+	if ( LootRespawnPending( pPlayer ) )
+	{
+		if ( !g_GameInProgress || m_flCelebrationEndTime > 0 || !pPlayer->IsInArena )
+			return FALSE;  // round is ending; EndRound moves everyone to spectator
+		return gpGlobals->time >= m_flRespawnAt[pPlayer->entindex()];
+	}
+
 	if ( !pPlayer->IsAlive() && !pPlayer->m_flForceToObserverTime )
 		pPlayer->m_flForceToObserverTime = gpGlobals->time + 3.0f;
 	return FALSE;
