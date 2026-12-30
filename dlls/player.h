@@ -464,7 +464,8 @@ public:
 	void HolsterWeapon( void );
 	void UnholsterWeapon( void );
 	void ClearHolster( void );
-	EHANDLE m_hPunchItem;	// weapon whose EndPunch think is pending (may be an inactive holster proxy)
+	EHANDLE m_hPunchItem;	// weapon whose punch is in flight (may be an inactive holster proxy)
+	float m_fPunchEndTime;	// PreThink runs EndPunch then; a weapon think would be lost to Holster/Reload SetThink
 	void ClearPunchAction( CBaseEntity *pItem );
 	BOOL CanToggleHolster( void );
 	BOOL IsGentle( void );

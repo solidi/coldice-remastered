@@ -334,7 +334,7 @@ BOOL CHalfLifePropHunt::TryPropMorphToItem( CBasePlayer *pProp, CBaseEntity *pIt
 	pProp->pev->fuser4 = (float)target;
 	pProp->pev->fuser2 = gpGlobals->time + 0.3;   // re-use morph cooldown so weapon scroll doesn't immediately step
 
-	EMIT_SOUND( ENT(pProp->pev), CHAN_ITEM, "items/gunpickup4.wav", 0.6, ATTN_NORM );
+	EMIT_SOUND( ENT(pProp->pev), CHAN_ITEM, "items/gunpickup2.wav", 0.6, ATTN_NORM );
 	if ( !FBitSet( pProp->pev->flags, FL_FAKECLIENT ) )
 		ClientPrint( pProp->pev, HUD_PRINTCENTER, "#CI_MorphedStayNearThe" );
 
