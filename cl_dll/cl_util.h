@@ -56,6 +56,18 @@ void TRI_SetHudAnchor( int x, int y );
 // Maps a HUD rect (any pointer may be NULL) to screen pixels for the current scale and anchor
 void TRI_HudMapRect( int *x, int *y, int *w, int *h, bool swap = true );
 
+// cl_hudbend curved-visor bend (see triapihud.cpp). Offsets are in screen pixels and follow the
+// current anchor: NONE and vertically centred scopes are never bent, horizontally centred ones
+// move rigidly.
+float TRI_HudBend( void );
+bool TRI_HudTriEnabled( void );
+bool TRI_HudBendActive( void );
+void TRI_HudBendOffset( float x, float y, float *dx, float *dy );
+// Moves a screen-pixel point (text drawn with the engine font) onto the bend
+void TRI_HudBendPoint( int *x, int *y );
+void TRI_PushHudNoBend( void );
+void TRI_PopHudNoBend( void );
+
 // Sets the cl_hudscale anchor for the rest of the enclosing scope
 class CHudAnchor
 {
@@ -64,6 +76,15 @@ public:
 	~CHudAnchor() { TRI_SetHudAnchor( m_iPrevX, m_iPrevY ); }
 private:
 	int m_iPrevX, m_iPrevY;
+};
+
+// Turns cl_hudbend off for the rest of the enclosing scope (cl_hudscale still applies). For widgets
+// built around engine text, which cannot bend, so their sprites and boxes would skew off the text.
+class CHudNoBend
+{
+public:
+	CHudNoBend() { TRI_PushHudNoBend(); }
+	~CHudNoBend() { TRI_PopHudNoBend(); }
 };
 
 // Macros to hook function calls into the HUD object
@@ -159,15 +180,21 @@ inline void GetConsoleStringSize( const char *string, int *width, int *height )
 inline int DrawConsoleString( int x, int y, const char *string )
 {
 	float scale = TRI_HudScale();
-	if ( scale == 1.0f )
-		return gEngfuncs.pfnDrawConsoleString( x, y, (char*) string );
-
-	int w = 0, h = 0;
-	GetConsoleStringSize( string, &w, &h );
-
 	int sx = x, sy = y;
-	TRI_HudMapRect( &sx, &sy, &w, &h );
-	int end = gEngfuncs.pfnDrawConsoleString( sx, sy, (char*) string );
+	if ( scale != 1.0f )
+	{
+		int w = 0, h = 0;
+		GetConsoleStringSize( string, &w, &h );
+		TRI_HudMapRect( &sx, &sy, &w, &h );
+	}
+
+	// cl_hudbend moves the string by the bend at its start; the returned end stays unbent
+	int bx = sx, by = sy;
+	TRI_HudBendPoint( &bx, &by );
+	int end = gEngfuncs.pfnDrawConsoleString( bx, by, (char*) string ) - ( bx - sx );
+
+	if ( scale == 1.0f )
+		return end;
 	return x + (int)( ( end - sx ) / scale + 0.5f );
 }
 

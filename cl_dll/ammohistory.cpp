@@ -109,6 +109,10 @@ void HistoryResource :: CheckClearHistory( void )
 //
 int HistoryResource :: DrawAmmoHistory( float flTime )
 {
+	// The ammo counts are engine text, which cannot follow cl_hudbend: keep the whole pickup column
+	// (ammo, weapon and item rows) flat so the icons stay next to their numbers
+	CHudNoBend noBend;
+
 	for ( int i = 0; i < MAX_HISTORY; i++ )
 	{
 		if ( rgAmmoHistory[i].type )
