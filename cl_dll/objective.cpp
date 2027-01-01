@@ -451,6 +451,10 @@ int CHudObjective::Draw(float flTime)
 
 	UnpackRGB(r, g, b, HudColor());
 
+	// The goal / info / wins lines are engine text, which cannot follow cl_hudbend: keep the
+	// icons and boxes flat so they stay behind their text
+	CHudNoBend noBend;
+
 	if (strlen(m_szGoalMessage))
 	{
 		size = ConsoleStringLen(m_szGoalMessage);

@@ -31,7 +31,6 @@
 DECLARE_MESSAGE( m_StatusIcons, StatusIcon );
 
 extern float g_xP, g_yP;
-extern cvar_t *cl_hudbend;
 
 extern qboolean g_IronSight;
 
@@ -310,10 +309,9 @@ void CHudStatusIcons::DrawCenterIcons( void )
 	const int barGap = 3;
 	totalWidth += gap * (count - 1);
 
-	// Same baseline as the health / battery numbers, including hud bend lift
-	float up = cl_hudbend->value ? 1.5 : 1;
-	float numScale = (24 * cl_hudbend->value) * 4;
-	int rowBottom = (ScreenHeight - gHUD.m_iFontHeight * up - gHUD.m_iFontHeight / 2) + gHUD.m_iFontHeight + g_yP - numScale;
+	// Same baseline as the health / battery numbers. Under cl_hudbend the centre-anchored row is
+	// lifted as one piece to the inner ends of the bent corner rows (triapihud.cpp).
+	int rowBottom = (ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2) + gHUD.m_iFontHeight + g_yP;
 	int labelY = rowBottom - labelHeight;
 
 	int x = (ScreenWidth / 2) - (totalWidth / 2) + g_xP;

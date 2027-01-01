@@ -44,7 +44,6 @@ float HUD_GetFOV( void );
 
 extern cvar_t *sensitivity;
 extern cvar_t *cl_showtips;
-extern cvar_t *cl_hudbend;
 extern cvar_t *cl_respawnbar;
 
 extern float g_NotifyTime;
@@ -542,14 +541,8 @@ int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, 
 {
 	int iWidth = GetSpriteRect(m_HUD_number_0).right - GetSpriteRect(m_HUD_number_0).left;
 	int k;
-	float drift = 1;
-	if (x > (ScreenWidth / 2))
-		drift *= -1;
-	// No drift when off
-	if (!cl_hudbend->value)
-		drift = 0;
-	float numScale = 24 * cl_hudbend->value;
-	
+
+	// cl_hudbend curves the digits in the sprite wrappers (triapihud.cpp), so they draw flat here
 	if (iNumber > 0)
 	{
 		// 4th digit 
@@ -571,7 +564,7 @@ int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, 
 		{
 			k = (iNumber % 1000) / 100;
 			SPR_Set(GetSprite(m_HUD_number_0 + k), r, g, b );
-			SPR_DrawAdditive( 0, x, y - (drift), &GetSpriteRect(m_HUD_number_0 + k));
+			SPR_DrawAdditive( 0, x, y, &GetSpriteRect(m_HUD_number_0 + k));
 			x += iWidth;
 		}
 		else if (iFlags & (DHN_3DIGITS))
@@ -585,7 +578,7 @@ int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, 
 		{
 			k = (iNumber % 100)/10;
 			SPR_Set(GetSprite(m_HUD_number_0 + k), r, g, b );
-			SPR_DrawAdditive( 0, x, y - (drift * numScale), &GetSpriteRect(m_HUD_number_0 + k));
+			SPR_DrawAdditive( 0, x, y, &GetSpriteRect(m_HUD_number_0 + k));
 			x += iWidth;
 		}
 		else if (iFlags & (DHN_3DIGITS | DHN_2DIGITS))
@@ -601,7 +594,7 @@ int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, 
 		// SPR_Draw ones
 		k = iNumber % 10;
 		SPR_Set(GetSprite(m_HUD_number_0 + k), r, g, b );
-		SPR_DrawAdditive(0,  x, y - (drift * (numScale * 2)), &GetSpriteRect(m_HUD_number_0 + k));
+		SPR_DrawAdditive(0,  x, y, &GetSpriteRect(m_HUD_number_0 + k));
 		x += iWidth;
 	} 
 	else if (iFlags & DHN_DRAWZERO) 
@@ -633,7 +626,7 @@ int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, 
 
 		// SPR_Draw ones
 		
-		SPR_DrawAdditive( 0,  x, y - (drift * (numScale * 2)), &GetSpriteRect(m_HUD_number_0));
+		SPR_DrawAdditive( 0,  x, y, &GetSpriteRect(m_HUD_number_0));
 		x += iWidth;
 	}
 

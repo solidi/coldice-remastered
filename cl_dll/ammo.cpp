@@ -44,7 +44,6 @@ WeaponsResource gWR;
 int g_weaponselect = 0;
 long oldCrosshairValue;
 extern float g_yP, g_xP;
-extern cvar_t *cl_hudbend;
 extern cvar_t *cl_radar;
 extern cvar_t *cl_crosshairammo;
 extern cvar_t *m_pCvarRighthand;
@@ -1117,12 +1116,8 @@ int CHudAmmo::Draw(float flTime)
 			crosshairLabelsBottom = total + h + 2;
 	}
 
-	float up = cl_hudbend->value ? 1.5 : 1;
-	float left = cl_hudbend->value ? 15 : 0;
-
-	// Does this weapon have a clip?
-	y = (ScreenHeight - gHUD.m_iFontHeight * up - gHUD.m_iFontHeight/2) + g_yP;
-	float numScale = (48 * cl_hudbend->value) * 2;
+	// Does this weapon have a clip? (cl_hudbend curves the whole row in the draw wrappers, triapihud.cpp)
+	y = (ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight/2) + g_yP;
 
 	// Does weapon have any ammo at all?
 	if (m_pWeapon->iAmmoType > 0)
@@ -1169,8 +1164,8 @@ int CHudAmmo::Draw(float flTime)
 
 			// room for the number and the '|' and the current ammo
 			
-			x = (ScreenWidth - (8 * AmmoWidth) - iIconWidth) - left + g_xP;
-			x = gHUD.DrawHudNumber(x, y - numScale, iFlags | DHN_3DIGITS, pw->iClip, r, g, b);
+			x = (ScreenWidth - (8 * AmmoWidth) - iIconWidth) + g_xP;
+			x = gHUD.DrawHudNumber(x, y, iFlags | DHN_3DIGITS, pw->iClip, r, g, b);
 
 			wrect_t rc;
 			rc.top = 0;
@@ -1185,7 +1180,7 @@ int CHudAmmo::Draw(float flTime)
 			UnpackRGB(r,g,b, HudColor());
 
 			// draw the | bar
-			FillRGBA(x, y - numScale, iBarWidth, gHUD.m_iFontHeight, r, g, b, a);
+			FillRGBA(x, y, iBarWidth, gHUD.m_iFontHeight, r, g, b, a);
 
 			x += iBarWidth + AmmoWidth/2;;
 
@@ -1205,7 +1200,7 @@ int CHudAmmo::Draw(float flTime)
 			}
 
 			// SPR_Draw a bullets only line
-			x = (ScreenWidth - 4 * AmmoWidth - iIconWidth) - left + g_xP;
+			x = (ScreenWidth - 4 * AmmoWidth - iIconWidth) + g_xP;
 			x = gHUD.DrawHudNumber(x, y, iFlags | DHN_3DIGITS, gWR.CountAmmo(pw->iAmmoType), r, g, b);
 		}
 
@@ -1227,7 +1222,7 @@ int CHudAmmo::Draw(float flTime)
 		if ((pw->iAmmo2Type != 0) && (gWR.CountAmmo(pw->iAmmo2Type) > 0))
 		{
 			y -= gHUD.m_iFontHeight + gHUD.m_iFontHeight/4;
-			x = (ScreenWidth - 4 * AmmoWidth - iIconWidth) - left + g_xP;
+			x = (ScreenWidth - 4 * AmmoWidth - iIconWidth) + g_xP;
 			x = gHUD.DrawHudNumber(x, y, iFlags|DHN_3DIGITS, gWR.CountAmmo(pw->iAmmo2Type), r, g, b);
 
 			// Draw the ammo Icon
@@ -1376,8 +1371,7 @@ int CHudAmmo::DrawWList(float flTime)
 		else
 			iWidth = giBucketWidth;
 
-		float numScale = (48 * cl_hudbend->value) * (i + 1);
-		SPR_DrawAdditive(0, x, y + numScale, &gHUD.GetSpriteRect(m_HUD_bucket0 + i));
+		SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_bucket0 + i));
 		
 		x += iWidth + 5;
 	}
@@ -1389,8 +1383,7 @@ int CHudAmmo::DrawWList(float flTime)
 	// Draw all of the buckets
 	for (i = 0; i < MAX_WEAPON_SLOTS; i++)
 	{
-		float numScale = (48 * cl_hudbend->value) * (i + 1); //3 steps
-		y = (giBucketHeight + 10) + numScale + g_yP;
+		y = (giBucketHeight + 10) + g_yP;
 
 		// If this is the active slot, draw the bigger pictures,
 		// otherwise just draw boxes
@@ -1412,15 +1405,14 @@ int CHudAmmo::DrawWList(float flTime)
 			
 				// if active, then we must have ammo.
 
-				float numScale = (48 * cl_hudbend->value) * (iPos + 1);
 
 				if ( gpActiveSel == p )
 				{
 					SPR_Set(p->hActive, r, g, b );
-					SPR_DrawAdditive(0, x, y + numScale, &p->rcActive, true, false);
+					SPR_DrawAdditive(0, x, y, &p->rcActive, true, false);
 
 					SPR_Set(gHUD.GetSprite(m_HUD_selection), r, g, b );
-					SPR_DrawAdditive(0, x, y + numScale, &gHUD.GetSpriteRect(m_HUD_selection), true, false);
+					SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_selection), true, false);
 				}
 				else
 				{
@@ -1435,12 +1427,12 @@ int CHudAmmo::DrawWList(float flTime)
 					}
 
 					SPR_Set( p->hInactive, r, g, b );
-					SPR_DrawAdditive( 0, x, y + numScale, &p->rcInactive, true, false );
+					SPR_DrawAdditive( 0, x, y, &p->rcInactive, true, false );
 				}
 
 				// Draw Ammo Bar
 
-				DrawAmmoBar(p, x + giABWidth/2, y + numScale, giABWidth, giABHeight);
+				DrawAmmoBar(p, x + giABWidth/2, y, giABWidth, giABHeight);
 				
 				y += p->rcActive.bottom - p->rcActive.top + 5;
 			}
@@ -1473,7 +1465,6 @@ int CHudAmmo::DrawWList(float flTime)
 				}
 
 				//FillRGBA( x, y, giBucketWidth, giBucketHeight, r, g, b, a );
-				float numScale = (48 * cl_hudbend->value) * (iPos + 1);
 				SPR_Set(gHUD.GetSprite(m_HUD_bucket0), r, g, b );
 				SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(gHUD.GetSpriteIndex( "bucket0" )));
 

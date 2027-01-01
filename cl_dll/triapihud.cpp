@@ -56,6 +56,127 @@ bool TRI_HudScaleEnabled(void)
 	return cl_hudscale && cl_hudscale->value > 0;
 }
 
+// cl_hudbend: strength of the curved-visor bend. 0 = off, 1 = the intended bend, larger values
+// bend harder, negative values bend the mirror way (-1 mirrors 1). Returns the signed value,
+// clamped to +/-HUDBEND_MAX.
+#define HUDBEND_MAX		10.0f
+#define HUDBEND_UNIT	0.02f	// peak lift at cl_hudbend 1, as a fraction of the screen height
+
+float TRI_HudBend(void)
+{
+	if (!cl_hudbend || !cl_hudbend->value)
+		return 0.0f;
+
+	return fmin(fmax(cl_hudbend->value, -HUDBEND_MAX), HUDBEND_MAX);
+}
+
+// CHudNoBend scopes (widgets with engine text that cannot follow the curve)
+static int g_iHudNoBend = 0;
+
+void TRI_PushHudNoBend(void)
+{
+	g_iHudNoBend++;
+}
+
+void TRI_PopHudNoBend(void)
+{
+	if (g_iHudNoBend > 0)
+		g_iHudNoBend--;
+}
+
+// Sprites go through the triangle API (stretched, warped quads) when the HUD is scaled or bent;
+// otherwise the engine's own sprite calls draw them.
+bool TRI_HudTriEnabled(void)
+{
+	return TRI_HudScaleEnabled() || TRI_HudBend() != 0;
+}
+
+static float TRI_Clamp01(float v)
+{
+	return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+}
+
+// The bend is one continuous displacement field over the screen, in screen pixels, so every piece
+// of a widget (digits, bars, icons, text) lands on the same curve and adjacent pieces stay joined.
+//
+//  - Vertical weight: 0 in the middle band of the screen (crosshair height), rising smoothly to 1
+//    in the top and bottom fifths where the HUD lives.
+//  - Horizontal shape: 0 at the left / right screen edge, rising along a smoothstep (no kink at
+//    either end) to 1 at the inner third and flat across the middle third, so a corner element
+//    rises (bottom) or drops (top) the closer it gets to the centre, and the middle of the screen
+//    moves as one piece with the inner ends. A negative cl_hudbend flips the vertical direction.
+//  - The outer edges are also pulled in toward the centre, most at the very edge, for either sign
+//    (pushing them outward would move corner elements off the screen).
+//
+// Peak lift is cl_hudbend x HUDBEND_UNIT x screen height (15 px at 1 on 768p). Widgets anchored to the
+// horizontal centre move rigidly (no internal warp); HUD_ANCHOR_NONE and vertically centred widgets
+// (crosshair ammo, spree circle) are not bent, so world markers and the crosshair stay put.
+#define HUDBEND_BAND_START	0.2f	// |ny| where the vertical weight starts
+#define HUDBEND_BAND_FULL	0.6f	// |ny| where it reaches 1
+#define HUDBEND_INNER		(1.0f / 3.0f)	// |nx| where the horizontal shape reaches 1
+#define HUDBEND_INWARD		0.4f	// horizontal pull at the edge, as a fraction of the peak lift
+
+bool TRI_HudBendActive(void)
+{
+	if (TRI_HudBend() == 0 || g_iHudNoBend > 0)
+		return false;
+
+	if (g_iHudAnchorX == HUD_ANCHOR_NONE || g_iHudAnchorY == HUD_ANCHOR_NONE)
+		return false;
+
+	if (g_iHudAnchorY == HUD_ANCHOR_CENTER)
+		return false;
+
+	return true;
+}
+
+void TRI_HudBendOffset(float x, float y, float* dx, float* dy)
+{
+	*dx = *dy = 0.0f;
+
+	if (!TRI_HudBendActive())
+		return;
+
+	const float halfW = ScreenWidth * 0.5f;
+	const float halfH = ScreenHeight * 0.5f;
+	if (halfW <= 0 || halfH <= 0)
+		return;
+
+	const float nx = (x - halfW) / halfW;
+	const float ny = (y - halfH) / halfH;
+
+	float u = TRI_Clamp01((fabs(ny) - HUDBEND_BAND_START) / (HUDBEND_BAND_FULL - HUDBEND_BAND_START));
+	const float fy = u * u * (3.0f - 2.0f * u);
+	if (fy <= 0)
+		return;
+
+	// t: 0 at the side edge, 1 at the inner third
+	float t = 1.0f;
+	if (g_iHudAnchorX != HUD_ANCHOR_CENTER)
+		t = TRI_Clamp01((1.0f - fabs(nx)) / (1.0f - HUDBEND_INNER));
+	const float fx = t * t * (3.0f - 2.0f * t);
+	const float edge = (1.0f - t) * (1.0f - t);
+
+	const float bend = TRI_HudBend();
+	const float lift = bend * HUDBEND_UNIT * ScreenHeight;
+	*dy = (ny > 0 ? -1.0f : 1.0f) * lift * fx * fy;
+	*dx = (nx > 0 ? -1.0f : 1.0f) * fabs(lift) * HUDBEND_INWARD * edge * fy;
+}
+
+void TRI_HudBendPoint(int* x, int* y)
+{
+	float dx, dy;
+	TRI_HudBendOffset((float)*x, (float)*y, &dx, &dy);
+	*x += (int)floor(dx + 0.5f);
+	*y += (int)floor(dy + 0.5f);
+}
+
+// Full-screen overlays drawn through the HUD wrappers are never bent
+static bool TRI_HudBendRect(float w, float h)
+{
+	return TRI_HudBendActive() && !(w >= ScreenWidth * 0.5f && h >= ScreenHeight * 0.5f);
+}
+
 // cl_hudscale is a plain multiplier of the stock HUD size: 1 draws everything exactly where
 // and as big as cl_hudscale 0 does, 2 doubles it. HUD_ANCHOR_NONE scopes draw unscaled.
 float TRI_HudScale(void)
@@ -150,52 +271,68 @@ void TRI_HudMapRect(int* x, int* y, int* w, int* h, bool swap)
 	TRI_MapSpan(y, h, (float)ScreenHeight, anchorY, scale);
 }
 
-void TRI_SprDrawStretchPic(model_t* pModel, int frame, float x, float y, float w, float h, float s1, float t1, float s2, float t2)
+static void TRI_BendVertex(float x, float y, bool bend)
+{
+	if (bend)
+	{
+		float dx, dy;
+		TRI_HudBendOffset(x, y, &dx, &dy);
+		x += dx;
+		y += dy;
+	}
+	gEngfuncs.pTriAPI->Vertex3f(x, y, 0);
+}
+
+// Draws the sprite as a textured quad. Under cl_hudbend the quad is split into a small grid and
+// every grid vertex follows the bend field, so a wide sprite curves instead of just shearing.
+void TRI_SprDrawStretchPic(model_t* pModel, int frame, float x, float y, float w, float h, float s1, float t1, float s2, float t2, bool bend)
 {
 	if (!pModel) // missing sprites
 		return;
 
 	gEngfuncs.pTriAPI->SpriteTexture(pModel, frame);
 
-	float drift = (((w + h)/ 2) * cl_hudbend->value);
-	if (x > (ScreenWidth / 2))
-		drift *= -1;
-
-	// bend down on top sprites
-	if (y < (ScreenHeight * .75))
-		drift *= -1;
-
-/*
-	float multipler = 1;
-	if (x < (ScreenWidth/2))
-		multipler = ((ScreenWidth/2) - x) * 0.05;
-	else
-		multipler = (x - (ScreenWidth/2)) * 0.05;
-	multipler = min(max(multipler, 1), 4);
-	drift *= multipler;*/
-	//h *= (multipler / 2);
-	//w *= (multipler / 2);
+	int cols = 1, rows = 1;
+	if (bend)
+	{
+		cols = (int)fmin(fmax(ceil(w / 16.0f), 1.0f), 12.0f);
+		rows = (int)fmin(fmax(ceil(h / 32.0f), 1.0f), 4.0f);
+	}
 
 	gEngfuncs.pTriAPI->Begin(TRI_QUADS);
 
-	gEngfuncs.pTriAPI->TexCoord2f(s1, t1);
-	gEngfuncs.pTriAPI->Vertex3f(x, y + drift, 0);
+	for (int j = 0; j < rows; j++)
+	{
+		const float v0 = (float)j / rows, v1 = (float)(j + 1) / rows;
+		const float ya = y + h * v0, yb = y + h * v1;
+		const float ta = t1 + (t2 - t1) * v0, tb = t1 + (t2 - t1) * v1;
 
-	gEngfuncs.pTriAPI->TexCoord2f(s2, t1);
-	gEngfuncs.pTriAPI->Vertex3f(x + w, y, 0);
+		for (int i = 0; i < cols; i++)
+		{
+			const float u0 = (float)i / cols, u1 = (float)(i + 1) / cols;
+			const float xa = x + w * u0, xb = x + w * u1;
+			const float sa = s1 + (s2 - s1) * u0, sb = s1 + (s2 - s1) * u1;
 
-	gEngfuncs.pTriAPI->TexCoord2f(s2, t2);
-	gEngfuncs.pTriAPI->Vertex3f(x + w, y + h, 0);
+			gEngfuncs.pTriAPI->TexCoord2f(sa, ta);
+			TRI_BendVertex(xa, ya, bend);
 
-	gEngfuncs.pTriAPI->TexCoord2f(s1, t2);
-	gEngfuncs.pTriAPI->Vertex3f(x, y + h + drift, 0);
+			gEngfuncs.pTriAPI->TexCoord2f(sb, ta);
+			TRI_BendVertex(xb, ya, bend);
+
+			gEngfuncs.pTriAPI->TexCoord2f(sb, tb);
+			TRI_BendVertex(xb, yb, bend);
+
+			gEngfuncs.pTriAPI->TexCoord2f(sa, tb);
+			TRI_BendVertex(xa, yb, bend);
+		}
+	}
 
 	gEngfuncs.pTriAPI->End();
 }
 
 void TRI_SprDrawGeneric(int frame, int x, int y, const wrect_t* prc, bool changepos, bool swap)
 {
-	if (!TRI_HudScaleEnabled())
+	if (!TRI_HudTriEnabled())
 	{
 		gEngfuncs.pfnSPR_Draw(frame, x, y, prc);
 		return;
@@ -246,12 +383,14 @@ void TRI_SprDrawGeneric(int frame, int x, int y, const wrect_t* prc, bool change
 	else
 		TRI_HudMapRect(&x, &y, &w, &h, swap);
 
-	TRI_SprDrawStretchPic(TRI_pModel, frame, x, y, w, h, s1, t1, s2, t2);
+	// Screen-centred sprites (the engine crosshair copy) are never bent
+	const bool bend = changepos && TRI_HudBendRect((float)w, (float)h);
+	TRI_SprDrawStretchPic(TRI_pModel, frame, x, y, w, h, s1, t1, s2, t2, bend);
 }
 
 void TRI_SprDrawAdditive(int frame, int x, int y, const wrect_t* prc, bool changepos, bool swap)
 {
-	if (!TRI_HudScaleEnabled())
+	if (!TRI_HudTriEnabled())
 	{
 		gEngfuncs.pfnSPR_DrawAdditive(frame, x, y, prc);
 		return;
@@ -266,7 +405,7 @@ void TRI_SprDrawAdditive(int frame, int x, int y, const wrect_t* prc, bool chang
 
 void TRI_SprSet(HSPRITE spr, int r, int g, int b)
 {
-	if (!TRI_HudScaleEnabled())
+	if (!TRI_HudTriEnabled())
 	{
 		gEngfuncs.pfnSPR_Set(spr, r, g, b);
 		return;
@@ -279,6 +418,15 @@ void TRI_SprSet(HSPRITE spr, int r, int g, int b)
 void TRI_FillRGBA(int x, int y, int width, int height, int r, int g, int b, int a, bool swap)
 {
 	TRI_HudMapRect(&x, &y, &width, &height, swap);
+
+	// Engine fills cannot warp, so under cl_hudbend a fill moves with the bend at its centre
+	if (TRI_HudBendRect((float)width, (float)height))
+	{
+		float dx, dy;
+		TRI_HudBendOffset(x + width * 0.5f, y + height * 0.5f, &dx, &dy);
+		x += (int)floor(dx + 0.5f);
+		y += (int)floor(dy + 0.5f);
+	}
 
 	gEngfuncs.pfnFillRGBA(x, y, width, height, r, g, b, a);
 }

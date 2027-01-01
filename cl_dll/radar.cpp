@@ -277,6 +277,7 @@ void CHudRadar::DrawCompass(void)
 			int charWidth = gHUD.m_scrinfo.charWidths[(unsigned char)cardinalLabel[0]];
 			int textX = tickX, textY = barY - tickH;
 			TRI_HudMapRect(&textX, &textY, NULL, NULL);
+			TRI_HudBendPoint(&textX, &textY);
 			char buf[2] = { cardinalLabel[0], '\0' };
 			gHUD.DrawHudString(textX - charWidth / 2, textY - gHUD.m_scrinfo.iCharHeight, ScreenWidth, buf, r, g, b);
 		}
@@ -363,6 +364,7 @@ void CHudRadar::DrawCompass(void)
 			int textWidth = gHUD.HudStringWidth(distText);
 			int textX = targetX, textY = triTop + triH + 1;
 			TRI_HudMapRect(&textX, &textY, NULL, NULL);
+			TRI_HudBendPoint(&textX, &textY);
 			gHUD.DrawHudString(textX - textWidth / 2, textY, ScreenWidth, distText, tr, tg, tb);
 		}
 	}
