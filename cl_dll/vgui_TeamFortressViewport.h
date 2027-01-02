@@ -1822,7 +1822,8 @@ extern int  g_iClientMapCount;
 extern bool g_bMapListReceived;
 extern char g_szMapVoteModeClient[32];
 extern char g_szMutatorVoteModeClient[32];
-const char *MapSizeLabel( int size );
+const char *MapSizeLabel( int size );	// NULL when the map has no size
+void FormatMapVoteLabel( char *dst, int dstSize, int mapIndex );
 
 // ---------------------------------------------------------------------------
 // Game-options voting (mirrors gameoptions.txt parsed by the server).

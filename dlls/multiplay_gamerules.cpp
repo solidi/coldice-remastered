@@ -4526,18 +4526,23 @@ void ExtractCommandString( char *s, char *szCommand )
 ParseMapSize
 
 Map a "small"/"medium"/"large"/"mega" string to MAP_SIZE_* constant.
-Unknown / missing values silently default to MAP_SIZE_MEDIUM.
+A missing or unknown value returns MAP_SIZE_NONE and warns in the console,
+so the vote menu shows no size label instead of a guessed one.
 ==============
 */
-static int ParseMapSize( const char *s )
+static int ParseMapSize( const char *map, const char *s )
 {
 	if ( !s || !s[0] )
-		return MAP_SIZE_MEDIUM;
+	{
+		ALERT( at_console, "Warning: mapcycle entry %s has no \\size\\ key (small, medium, large or mega); the map vote shows no size for it\n", map );
+		return MAP_SIZE_NONE;
+	}
 	if ( !stricmp( s, "small" ) )  return MAP_SIZE_SMALL;
 	if ( !stricmp( s, "medium" ) ) return MAP_SIZE_MEDIUM;
 	if ( !stricmp( s, "large" ) )  return MAP_SIZE_LARGE;
 	if ( !stricmp( s, "mega" ) )   return MAP_SIZE_MEGA;
-	return MAP_SIZE_MEDIUM;
+	ALERT( at_console, "Warning: mapcycle entry %s has unknown \\size\\%s (use small, medium, large or mega); the map vote shows no size for it\n", map, s );
+	return MAP_SIZE_NONE;
 }
 
 static int CompareMapNames( const void *a, const void *b )
@@ -4609,9 +4614,8 @@ void BuildServerMapList( void )
 			if ( duplicate )
 				continue;
 
-			int size = MAP_SIZE_MEDIUM;
-			if ( szRule[0] )
-				size = ParseMapSize( g_engfuncs.pfnInfoKeyValue( szRule, "size" ) );
+			// Parsed after the de-dupe so a repeated line warns only once.
+			int size = ParseMapSize( szMap, szRule[0] ? g_engfuncs.pfnInfoKeyValue( szRule, "size" ) : NULL );
 
 			strcpy( entries[count].name, szMap );
 			entries[count].size = size;

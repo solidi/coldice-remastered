@@ -155,7 +155,7 @@ void CVoteMapPanel::BuildButtons( void )
 		sprintf( voteCommand, "vote %d", i + 1 );
 		ActionSignal *pASignal = new CMenuHandler_StringCommandClassSelect( voteCommand, false );
 
-		// Button label: "<map> (<size>)" for real maps, "RANDOM" for the random slot.
+		// Button label: "<map> (<size>)" for real maps ("<map>" when the server sent no size), "RANDOM" for the random slot.
 		char sz[64];
 		if ( isRandom )
 		{
@@ -163,7 +163,7 @@ void CVoteMapPanel::BuildButtons( void )
 		}
 		else
 		{
-			sprintf( sz, " %s (%s)", g_szClientMaps[i], MapSizeLabel( g_iClientMapSizes[i] ) );
+			FormatMapVoteLabel( sz, sizeof( sz ), i );
 		}
 
 		m_pButtons[i] = new ColorButton( sz, iXPos, iYPos, XRES(222), YRES(36), false, true );
@@ -259,13 +259,13 @@ void CVoteMapPanel::Update()
 		if (m_pButtons[i])
 		{
 			// Update button text. RANDOM is the last array entry; everything
-			// before it is a real map with a size suffix.
+			// before it is a real map (size suffix only when the map has one).
 			bool isRandom = ( i == slots - 1 );
 			char sz[64];
 			if ( isRandom )
 				sprintf( sz, " RANDOM" );
 			else
-				sprintf( sz, " %s (%s)", g_szClientMaps[i], MapSizeLabel( g_iClientMapSizes[i] ) );
+				FormatMapVoteLabel( sz, sizeof( sz ), i );
 			m_pButtons[i]->setText(sz);
 
 			// Update vote tally label
