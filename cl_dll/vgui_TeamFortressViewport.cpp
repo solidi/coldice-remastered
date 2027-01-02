@@ -235,6 +235,8 @@ static void SetVoteModeLabel( char *dst, int modeIndex )
 	dst[31] = 0;
 }
 
+// Returns NULL for a map the server sent without a valid \size\ key
+// (MAP_SIZE_NONE, 255): the vote menu then shows the name alone.
 const char *MapSizeLabel( int size )
 {
 	switch ( size )
@@ -243,8 +245,19 @@ const char *MapSizeLabel( int size )
 		case 1:  return "medium";
 		case 2:  return "large";
 		case 3:  return "mega";
-		default: return "medium";
+		default: return NULL;
 	}
+}
+
+// Vote button text for a real map: " <map> (<size>)", or " <map>" when unsized.
+void FormatMapVoteLabel( char *dst, int dstSize, int mapIndex )
+{
+	const char *size = MapSizeLabel( g_iClientMapSizes[mapIndex] );
+	if ( size )
+		_snprintf( dst, dstSize, " %s (%s)", g_szClientMaps[mapIndex], size );
+	else
+		_snprintf( dst, dstSize, " %s", g_szClientMaps[mapIndex] );
+	dst[dstSize - 1] = 0;
 }
 
 MutatorInfo sMutators[] = {

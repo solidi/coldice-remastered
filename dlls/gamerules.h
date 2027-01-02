@@ -683,7 +683,8 @@ extern const char *g_szMutators[MAX_MUTATORS];
 #define INSURRECTION_TAG "insurrection"
 
 // Dynamic server map list, parsed from mapcycle.txt at runtime.
-// Each entry has a name and a size class (0=small, 1=medium, 2=large, 3=mega).
+// Each entry has a name and a size class (0=small, 1=medium, 2=large, 3=mega,
+// MAP_SIZE_NONE when the line has no valid \size\ key; the vote menu then shows no label).
 // Maps are stored alphabetically. RANDOM is not stored here; clients append it
 // at array index g_iServerMapCount when constructing their UI.
 #define MAX_SERVER_MAPS 128
@@ -691,6 +692,7 @@ extern const char *g_szMutators[MAX_MUTATORS];
 #define MAP_SIZE_MEDIUM 1
 #define MAP_SIZE_LARGE  2
 #define MAP_SIZE_MEGA   3
+#define MAP_SIZE_NONE   255	// sent as a byte; the client draws no size label
 extern char g_szServerMaps[MAX_SERVER_MAPS][32];
 extern int  g_iServerMapSizes[MAX_SERVER_MAPS];
 extern int  g_iServerMapCount;
